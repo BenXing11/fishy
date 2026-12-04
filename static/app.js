@@ -6,14 +6,28 @@
 import { STRINGS } from "./i18n.js";
 import { normalizeResponse } from "./verdict.js";
 
-// Photo and Speak are not built yet. Flip these when their slices land.
-const FEATURES = { photo: false, speak: false };
+// Speak is not built yet. Flip it when that slice lands.
+const FEATURES = { photo: true, speak: false };
 
 const CHECK_TIMEOUT_MS = 15000;
+const OCR_TIMEOUT_MS = 30000;
+// The server caps the confirm textarea at the same number.
+const OCR_MAX_CHARS = 2000;
+const PHOTO_MAX_SIDE = 1600;
+const PHOTO_QUALITY = 0.85;
+
 const STORAGE_LANGUAGE = "fishy.language";
 const STORAGE_SIZE = "fishy.textSize";
 const SIZES = ["normal", "large", "xlarge"];
-const SCREENS = ["home", "paste", "checking", "verdict"];
+const SCREENS = [
+  "home",
+  "paste",
+  "checking",
+  "reading",
+  "confirm",
+  "problem",
+  "verdict",
+];
 
 const state = {
   screen: "home",
@@ -22,6 +36,8 @@ const state = {
   message: "",
   result: null,
   checking: false,
+  photoBusy: false,
+  problem: null,
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -30,6 +46,9 @@ const screenEls = {
   home: $("#screen-home"),
   paste: $("#screen-paste"),
   checking: $("#screen-checking"),
+  reading: $("#screen-reading"),
+  confirm: $("#screen-confirm"),
+  problem: $("#screen-problem"),
   verdict: $("#screen-verdict"),
 };
 
@@ -50,6 +69,14 @@ const checkAnother = $("#check-another");
 const replayButton = $("#replay");
 const voiceNotice = $("#voice-notice");
 const icons = Array.from(document.querySelectorAll("#verdict-icon svg"));
+
+const photoInput = $("#photo-input");
+const confirmForm = $("#confirm-form");
+const confirmText = $("#confirm-text");
+const confirmError = $("#confirm-error");
+const confirmHeading = $("#confirm-heading");
+const problemHeading = $("#problem-heading");
+const problemMessage = $("#problem-message");
 
 // ---------------------------------------------------------------- settings
 
@@ -104,6 +131,7 @@ function applyLanguage() {
   });
 
   renderExamples();
+  renderProblem();
 }
 
 function applySize() {
@@ -153,6 +181,12 @@ function show(name, { focus = true } = {}) {
     homeHeading.focus();
   } else if (name === "paste") {
     messageInput.focus();
+  } else if (name === "confirm") {
+    confirmHeading.tabIndex = -1;
+    confirmHeading.focus();
+  } else if (name === "problem") {
+    problemHeading.tabIndex = -1;
+    problemHeading.focus();
   } else if (name === "verdict") {
     verdictHeading.focus();
   }
@@ -177,8 +211,16 @@ async function runCheck(text) {
 
   const trimmed = text.trim();
   if (!trimmed) {
-    showError(strings().paste.empty);
-    messageInput.focus();
+    // Stay on whichever screen the user is looking at: never move focus to a
+    // hidden box.
+    if (state.screen === "confirm") {
+      confirmError.textContent = strings().paste.empty;
+      confirmError.hidden = false;
+      confirmText.focus();
+    } else {
+      showError(strings().paste.empty);
+      messageInput.focus();
+    }
     return;
   }
 
@@ -213,6 +255,146 @@ async function runCheck(text) {
   renderResult();
   show("verdict");
   speakResult();
+}
+
+// ------------------------------------------------------------------- photo
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(image);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("decode"));
+    };
+    image.src = url;
+  });
+}
+
+// Downscale in the browser, then re-encode as JPEG. Drawing the decoded image
+// into a canvas bakes in the EXIF orientation, and toBlob writes a fresh JPEG
+// with no EXIF at all, so the upload carries no metadata and no location.
+async function downscale(file) {
+  const image = await loadImage(file);
+  const longest = Math.max(image.naturalWidth, image.naturalHeight);
+  if (!longest) {
+    throw new Error("decode");
+  }
+
+  const scale = Math.min(1, PHOTO_MAX_SIDE / longest);
+  const width = Math.max(1, Math.round(image.naturalWidth * scale));
+  const height = Math.max(1, Math.round(image.naturalHeight * scale));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) {
+    throw new Error("decode");
+  }
+  context.drawImage(image, 0, 0, width, height);
+
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), "image/jpeg", PHOTO_QUALITY);
+  });
+}
+
+async function uploadPhoto(blob) {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), OCR_TIMEOUT_MS);
+
+  try {
+    const form = new FormData();
+    form.append("file", blob, "photo.jpg");
+
+    const response = await fetch("/ocr", {
+      method: "POST",
+      body: form,
+      signal: controller.signal,
+    });
+
+    const body = await response.json().catch(() => null);
+
+    if (response.status === 200 && body && typeof body.text === "string") {
+      return { kind: "text", text: body.text };
+    }
+    const code =
+      body && typeof body.error === "string" ? body.error : "unreadable";
+    return { kind: "error", code };
+  } catch (error) {
+    const aborted = error && error.name === "AbortError";
+    return { kind: "error", code: aborted ? "timeout" : "network" };
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+function photoMessage(problem) {
+  const copy = strings();
+  if (!problem) {
+    return "";
+  }
+  if (problem.kind === "empty") {
+    return copy.photo.emptyRead;
+  }
+  return copy.photo.errors[problem.code] || copy.photo.errors.unreadable;
+}
+
+function renderProblem() {
+  if (!state.problem) {
+    return;
+  }
+  problemMessage.textContent = photoMessage(state.problem);
+}
+
+function showProblem(problem) {
+  state.problem = problem;
+  renderProblem();
+  show("problem");
+}
+
+async function handlePhoto(file) {
+  if (!file || state.photoBusy) {
+    return;
+  }
+
+  state.photoBusy = true;
+  state.problem = null;
+  show("reading");
+
+  try {
+    const blob = await downscale(file);
+    if (!blob) {
+      showProblem({ kind: "error", code: "decode" });
+      return;
+    }
+
+    const result = await uploadPhoto(blob);
+    if (result.kind === "error") {
+      showProblem({ kind: "error", code: result.code });
+      return;
+    }
+
+    const text = result.text.trim().slice(0, OCR_MAX_CHARS);
+    if (text.length < 10) {
+      showProblem({ kind: "empty" });
+      return;
+    }
+
+    confirmText.value = text;
+    confirmError.textContent = "";
+    confirmError.hidden = true;
+    show("confirm");
+  } catch {
+    showProblem({ kind: "error", code: "decode" });
+  } finally {
+    state.photoBusy = false;
+    photoInput.value = "";
+  }
 }
 
 // ----------------------------------------------------------------- verdict
@@ -295,7 +477,8 @@ function loadVoices() {
 function pickVoice(voices, langTag) {
   const wanted = langTag.toLowerCase();
   const primary = wanted.split("-")[0];
-  const normalise = (voice) => String(voice.lang || "").toLowerCase().replace("_", "-");
+  const normalise = (voice) =>
+    String(voice.lang || "").toLowerCase().replace("_", "-");
 
   return (
     voices.find((voice) => normalise(voice) === wanted) ||
@@ -397,6 +580,12 @@ function wireEvents() {
 
   $("#go-paste").addEventListener("click", () => show("paste"));
 
+  $("#go-photo").addEventListener("click", () => photoInput.click());
+
+  photoInput.addEventListener("change", () => {
+    handlePhoto(photoInput.files && photoInput.files[0]);
+  });
+
   $("#paste-back").addEventListener("click", () => show("home"));
 
   pasteForm.addEventListener("submit", (event) => {
@@ -405,6 +594,22 @@ function wireEvents() {
   });
 
   messageInput.addEventListener("input", clearError);
+
+  confirmForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    runCheck(confirmText.value);
+  });
+
+  confirmText.addEventListener("input", () => {
+    confirmError.textContent = "";
+    confirmError.hidden = true;
+  });
+
+  $("#confirm-back").addEventListener("click", () => show("home"));
+
+  $("#photo-retry").addEventListener("click", () => photoInput.click());
+
+  $("#photo-to-paste").addEventListener("click", () => show("paste"));
 
   checkAnother.addEventListener("click", () => {
     messageInput.value = "";

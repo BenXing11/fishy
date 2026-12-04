@@ -173,6 +173,36 @@ def test_app_sends_the_text_field_the_api_expects() -> None:
     assert "language: state.language" in source
 
 
+def test_photo_path_is_wired_up() -> None:
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+
+    assert 'accept="image/*"' in html
+    assert 'id="screen-reading"' in html
+    assert 'id="screen-confirm"' in html
+    assert 'id="screen-problem"' in html
+    assert 'maxlength="2000"' in html
+    assert "photo: true" in source
+    assert 'fetch("/ocr"' in source
+
+
+def test_every_ocr_error_code_has_a_sentence_in_both_languages() -> None:
+    from app import ocr
+
+    source = (STATIC / "i18n.js").read_text(encoding="utf-8")
+    english = source.split("ta: {")[0]
+    block = re.search(r"errors:\s*\{(.*?)\n      \}", english, re.S)
+    assert block is not None, "i18n.js has no photo error block"
+
+    keys = set(re.findall(r"(\w+):", block.group(1)))
+    server_codes = {
+        "busy",
+        *(cls.code for cls in (ocr.NotAnImage, ocr.TooLarge, ocr.OcrUnavailable, ocr.OcrTimeout, ocr.OcrFailed)),
+    }
+
+    assert server_codes <= keys, f"no sentence for {sorted(server_codes - keys)}"
+
+
 def test_check_still_works_behind_the_static_mount(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

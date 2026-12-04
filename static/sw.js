@@ -3,10 +3,10 @@
 // Bump CACHE whenever a static file changes, otherwise installed phones keep
 // serving the old copy.
 //
-// POST /check is never intercepted and never cached: the verdict depends on a
-// live service and must not be replayed.
+// POST /check and POST /ocr are never intercepted and never cached: both
+// depend on a live service and must not be replayed.
 
-const CACHE = "fishy-v1";
+const CACHE = "fishy-v2";
 
 const SHELL = [
   "/index.html",

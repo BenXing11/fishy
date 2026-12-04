@@ -183,6 +183,84 @@
         </p>
       </section>
 
+      <!-- Reading a photo -->
+      <section id="screen-reading" class="screen" hidden>
+        <p class="checking" role="status" data-i18n="photo.reading">
+          Reading your photo...
+        </p>
+      </section>
+
+      <!-- Confirm what OCR read -->
+      <section id="screen-confirm" class="screen" aria-labelledby="confirm-heading" hidden>
+        <h1 id="confirm-heading" tabindex="-1" data-i18n="photo.confirmHeading">
+          Here is what I read from your photo
+        </h1>
+
+        <form id="confirm-form" novalidate>
+          <label class="field-label" for="confirm-text" data-i18n="paste.label"
+            >The message you received</label
+          >
+          <textarea
+            id="confirm-text"
+            name="text"
+            rows="8"
+            maxlength="2000"
+            aria-describedby="confirm-hint confirm-error"
+          ></textarea>
+
+          <p class="hint" id="confirm-hint" data-i18n="photo.confirmHint">
+            Please fix anything that looks wrong, then check it
+          </p>
+          <p class="error" id="confirm-error" role="alert" hidden></p>
+
+          <button
+            type="submit"
+            class="btn btn-primary btn-block"
+            id="confirm-check"
+            data-i18n="photo.check"
+          >
+            Check this
+          </button>
+        </form>
+
+        <button
+          type="button"
+          class="btn btn-secondary btn-block"
+          id="confirm-back"
+          data-i18n="photo.back"
+        >
+          Back
+        </button>
+      </section>
+
+      <!-- A photo we could not read -->
+      <section id="screen-problem" class="screen" aria-labelledby="problem-heading" hidden>
+        <h1 id="problem-heading" tabindex="-1" data-i18n="photo.problemHeading">
+          I couldn't read this photo
+        </h1>
+        <p class="problem-message" id="problem-message" role="status"></p>
+        <p class="problem-note" id="problem-note" data-i18n="photo.failureNote">
+          Don't act on the message yet.
+        </p>
+
+        <button
+          type="button"
+          class="btn btn-primary btn-block"
+          id="photo-retry"
+          data-i18n="photo.tryAnother"
+        >
+          Try another photo
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary btn-block"
+          id="photo-to-paste"
+          data-i18n="photo.pasteInstead"
+        >
+          Paste the message
+        </button>
+      </section>
+
       <!-- Verdict -->
       <section id="screen-verdict" class="screen" aria-live="polite" hidden>
         <div class="verdict-card" id="verdict-card" data-verdict="">
@@ -264,6 +342,8 @@
         </div>
       </section>
     </main>
+
+    <input type="file" id="photo-input" accept="image/*" hidden />
 
     <script type="module" src="/app.js"></script>
   </body>

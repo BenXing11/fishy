@@ -41,6 +41,34 @@ export const STRINGS = {
         "123456 is your OTP for the payment of Rs 850 at an online store. Do not share it with anyone.",
       ],
     },
+    photo: {
+      reading: "Reading your photo...",
+      confirmHeading: "Here is what I read from your photo",
+      problemHeading: "I couldn't read this photo",
+      confirmHint: "Please fix anything that looks wrong, then check it",
+      check: "Check this",
+      back: "Back",
+      tryAnother: "Try another photo",
+      pasteInstead: "Paste the message",
+      emptyRead:
+        "I couldn't read much from this photo. Try a clearer photo, or type the message.",
+      // Shown under every photo failure. The app never guesses a verdict from
+      // an image it could not read.
+      failureNote: "Don't act on the message yet.",
+      errors: {
+        decode: "I couldn't open that photo. Please take another one.",
+        not_an_image: "That file is not a photo I can read. Please choose a photo.",
+        too_large: "That photo is too big for me to read. Please take a new one.",
+        busy: "I am still reading another photo. Please try again in a moment.",
+        unreadable:
+          "I couldn't read this photo. Please try again, or paste the text instead.",
+        timeout: "Reading this photo took too long. Please try again.",
+        unavailable:
+          "I can't read photos right now. Please paste the text instead.",
+        network:
+          "I couldn't reach the service. Please check your connection and try again.",
+      },
+    },
     checking: "Checking this message...",
     verdict: {
       why: "Why",
@@ -101,6 +129,39 @@ export const STRINGS = {
         "உங்கள் கணக்கு 4321-ல் இருந்து டிசம்பர் 04 அன்று மளிகைக் கடையில் ரூ.1,200.00 பற்றப்பட்டது. இது நீங்கள் செய்தது இல்லை என்றால், உங்கள் கார்டில் உள்ள எண்ணில் அழைக்கவும்.",
         "ஆன்லைன் கடையில் ரூ.850 பணம் செலுத்துவதற்கான உங்கள் OTP 123456. இதை யாருக்கும் பகிர வேண்டாம்.",
       ],
+    },
+    // NEEDS NATIVE REVIEW - Slice 5 (photo path). Every Tamil string added in
+    // this slice is in this one block. Do not ship before a native speaker has
+    // read it.
+    photo: {
+      reading: "உங்கள் புகைப்படத்தைப் படிக்கிறேன்...",
+      confirmHeading: "உங்கள் புகைப்படத்தில் நான் படித்தது இதுதான்",
+      problemHeading: "இந்தப் புகைப்படத்தை என்னால் படிக்க முடியவில்லை",
+      confirmHint: "தவறாகத் தெரிவதைத் திருத்தி, பிறகு சரிபார்க்கவும்",
+      check: "இதைச் சரிபார்க்கவும்",
+      back: "பின்செல்",
+      tryAnother: "வேறு புகைப்படம் முயற்சிக்கவும்",
+      pasteInstead: "செய்தியை ஒட்டவும்",
+      emptyRead:
+        "இந்தப் புகைப்படத்தில் இருந்து அதிகம் படிக்க முடியவில்லை. தெளிவான புகைப்படத்தை முயற்சிக்கவும், அல்லது செய்தியைத் தட்டச்சு செய்யவும்.",
+      failureNote: "அந்தச் செய்தியின் மேல் இப்போது எதுவும் செய்ய வேண்டாம்.",
+      errors: {
+        decode:
+          "அந்தப் புகைப்படத்தை என்னால் திறக்க முடியவில்லை. வேறு புகைப்படம் எடுக்கவும்.",
+        not_an_image:
+          "அந்தக் கோப்பு என்னால் படிக்கக்கூடிய புகைப்படம் அல்ல. ஒரு புகைப்படத்தைத் தேர்ந்தெடுக்கவும்.",
+        too_large:
+          "அந்தப் புகைப்படம் என்னால் படிக்க முடியாத அளவுக்குப் பெரியது. புதிய புகைப்படம் எடுக்கவும்.",
+        busy: "இன்னொரு புகைப்படத்தை இப்போது படித்துக் கொண்டிருக்கிறேன். சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
+        unreadable:
+          "இந்தப் புகைப்படத்தை என்னால் படிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும், அல்லது செய்தியை ஒட்டவும்.",
+        timeout:
+          "இந்தப் புகைப்படத்தைப் படிக்க அதிக நேரம் ஆனது. மீண்டும் முயற்சிக்கவும்.",
+        unavailable:
+          "இப்போது என்னால் புகைப்படங்களைப் படிக்க முடியவில்லை. செய்தியை ஒட்டவும்.",
+        network:
+          "சேவையை அணுக முடியவில்லை. இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
+      },
     },
     checking: "இந்தச் செய்தியைச் சரிபார்க்கிறோம்...",
     verdict: {

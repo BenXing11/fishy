@@ -324,6 +324,36 @@ textarea:focus-visible {
   margin-top: 0.75rem;
 }
 
+#confirm-check {
+  margin-top: 1rem;
+}
+
+#confirm-back {
+  margin-top: 0.75rem;
+}
+
+#photo-retry {
+  margin-top: 1rem;
+}
+
+#photo-to-paste {
+  margin-top: 0.75rem;
+}
+
+.problem-message {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 2px solid var(--not-sure);
+  border-radius: var(--radius);
+  font-size: 1.1rem;
+}
+
+.problem-note {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+
 .examples {
   margin-top: 2rem;
 }
