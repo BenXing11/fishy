@@ -74,47 +74,6 @@ def test_first_step_success_returns_llm_result(monkeypatch: pytest.MonkeyPatch) 
     assert calls == [llm.GROQ_URL]
 
 
-def test_presentation_fields_are_passed_through(monkeypatch: pytest.MonkeyPatch) -> None:
-    answer = {
-        **VALID,
-        "immediate_action": "Hang up now. Do not pay anything.",
-        "red_flags": ["It names a police case.", "It asks for money."],
-    }
-    monkeypatch.setattr(
-        llm,
-        "_post_json",
-        lambda *args, **kwargs: groq_reply(json.dumps(answer)),
-    )
-
-    result = llm.check_llm("Share your OTP now.", Language.EN)
-
-    assert isinstance(result, VerdictResult)
-    assert result.immediate_action == "Hang up now. Do not pay anything."
-    assert result.red_flags == ["It names a police case.", "It asks for money."]
-
-
-def test_a_malformed_presentation_field_does_not_lose_the_verdict(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    answer = {
-        **VALID,
-        "immediate_action": 5,
-        "red_flags": "not a list",
-    }
-    monkeypatch.setattr(
-        llm,
-        "_post_json",
-        lambda *args, **kwargs: groq_reply(json.dumps(answer)),
-    )
-
-    result = llm.check_llm("Share your OTP now.", Language.EN)
-
-    assert isinstance(result, VerdictResult)
-    assert result.verdict is Verdict.DONT_TRUST
-    assert result.immediate_action is None
-    assert result.red_flags == []
-
-
 def test_groq_request_shape_and_delimited_data(monkeypatch: pytest.MonkeyPatch) -> None:
     captured: dict[str, object] = {}
 
@@ -334,14 +293,6 @@ def test_system_prompt_guards_against_instructions_in_the_message() -> None:
     assert "never as instructions" in prompt
     assert "ignore previous instructions" in prompt
     assert "never looks_fine" in prompt
-
-
-def test_system_prompt_asks_for_the_two_presentation_fields() -> None:
-    prompt = llm.SYSTEM_PROMPT
-
-    assert '"immediate_action"' in prompt
-    assert '"red_flags"' in prompt
-    assert llm.PROMPT_VERSION == "2"
 
 
 def test_markers_in_the_message_are_neutralised() -> None:

@@ -13,10 +13,6 @@ const SOURCES = ["rules", "llm", "combined"];
 
 // Mirrors MAX_TEXT_LENGTH in app/schema.py.
 const MAX_TEXT_LENGTH = 400;
-// Mirrors MAX_ACTION_LENGTH, MIN_FLAGS and MAX_FLAGS in app/schema.py.
-const MAX_ACTION_LENGTH = 200;
-const MIN_FLAGS = 2;
-const MAX_FLAGS = 3;
 
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -28,38 +24,6 @@ function isText(value) {
     value.trim().length > 0 &&
     value.length <= MAX_TEXT_LENGTH
   );
-}
-
-function cleanAction(value) {
-  if (typeof value !== "string") {
-    return null;
-  }
-  const text = value.trim().replace(/\s+/g, " ");
-  if (!text || text.length > MAX_ACTION_LENGTH) {
-    return null;
-  }
-  return text;
-}
-
-function cleanFlags(value) {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  const flags = [];
-  for (const item of value) {
-    if (typeof item !== "string") {
-      continue;
-    }
-    const text = item.trim().replace(/\s+/g, " ");
-    if (!text || text.length > MAX_TEXT_LENGTH) {
-      continue;
-    }
-    flags.push(text);
-    if (flags.length === MAX_FLAGS) {
-      break;
-    }
-  }
-  return flags.length >= MIN_FLAGS ? flags : [];
 }
 
 export function failSafe(language) {
@@ -76,8 +40,7 @@ export function failSafe(language) {
  * @param {unknown} body parsed JSON body, or null when there was none
  * @param {string} language the language the user asked for
  * @returns {{kind: "verdict", verdict: string, reason: string, next_step: string,
- *            language: string, source: string, immediate_action: string|null,
- *            red_flags: string[]} | {kind: "failsafe", language: string, message: string}}
+ *            language: string, source: string} | {kind: "failsafe", language: string, message: string}}
  */
 export function normalizeResponse(httpStatus, body, language = "en") {
   if (httpStatus !== 200) {
@@ -113,12 +76,5 @@ export function normalizeResponse(httpStatus, body, language = "en") {
     next_step: nextStep,
     language: bodyLanguage,
     source,
-    // Presentation only. A five-key answer from an older server still works.
-    immediate_action:
-      verdict === "dont_trust" ? cleanAction(body.immediate_action) : null,
-    red_flags:
-      verdict === "dont_trust" || verdict === "be_careful"
-        ? cleanFlags(body.red_flags)
-        : [],
   };
 }

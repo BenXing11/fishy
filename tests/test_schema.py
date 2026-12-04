@@ -19,28 +19,18 @@ def valid_result(**overrides: object) -> dict[str, object]:
         "next_step": "Do not reply. Call your bank using the number on your card.",
         "language": "en",
         "source": "combined",
-        "immediate_action": None,
-        "red_flags": [],
     }
     data.update(overrides)
     return data
 
 
-def test_valid_result_round_trips_to_exactly_seven_keys() -> None:
+def test_valid_result_round_trips_to_exactly_five_keys() -> None:
     result = VerdictResult.model_validate(valid_result())
 
     dumped = result.model_dump(mode="json")
 
     assert dumped == valid_result()
-    assert list(dumped) == [
-        "verdict",
-        "reason",
-        "next_step",
-        "language",
-        "source",
-        "immediate_action",
-        "red_flags",
-    ]
+    assert list(dumped) == ["verdict", "reason", "next_step", "language", "source"]
     assert result.verdict is Verdict.DONT_TRUST
     assert result.language is Language.EN
     assert result.source is Source.COMBINED
@@ -78,83 +68,16 @@ def test_blank_text_is_rejected(field: str, blank: str) -> None:
         VerdictResult.model_validate(valid_result(**{field: blank}))
 
 
-def test_llm_payload_has_only_five_keys() -> None:
+def test_llm_payload_has_only_three_keys() -> None:
     payload = {
         "verdict": "be_careful",
         "reason": "The link does not match the bank's address.",
         "next_step": "Open the bank app yourself instead of using the link.",
-        "immediate_action": None,
-        "red_flags": [],
     }
 
     parsed = VerdictPayload.model_validate(payload)
 
     assert parsed.model_dump(mode="json") == payload
-
-
-def test_presentation_fields_default_to_empty() -> None:
-    parsed = VerdictPayload.model_validate(
-        {
-            "verdict": "dont_trust",
-            "reason": "It asks for your OTP.",
-            "next_step": "Do not share it.",
-        }
-    )
-
-    assert parsed.immediate_action is None
-    assert parsed.red_flags == []
-
-
-def test_flags_are_capped_at_three() -> None:
-    parsed = VerdictPayload.model_validate(
-        {
-            "verdict": "dont_trust",
-            "reason": "It asks for your OTP.",
-            "next_step": "Do not share it.",
-            "red_flags": ["one", "two", "three", "four"],
-        }
-    )
-
-    assert parsed.red_flags == ["one", "two", "three"]
-
-
-def test_one_flag_falls_back_to_no_list() -> None:
-    parsed = VerdictPayload.model_validate(
-        {
-            "verdict": "dont_trust",
-            "reason": "It asks for your OTP.",
-            "next_step": "Do not share it.",
-            "red_flags": ["only one"],
-        }
-    )
-
-    assert parsed.red_flags == []
-
-
-def test_unusable_flag_entries_are_dropped() -> None:
-    parsed = VerdictPayload.model_validate(
-        {
-            "verdict": "dont_trust",
-            "reason": "It asks for your OTP.",
-            "next_step": "Do not share it.",
-            "red_flags": ["a real flag", "", 7, "x" * 401, "another flag"],
-        }
-    )
-
-    assert parsed.red_flags == ["a real flag", "another flag"]
-
-
-def test_oversized_action_is_dropped() -> None:
-    parsed = VerdictPayload.model_validate(
-        {
-            "verdict": "dont_trust",
-            "reason": "It asks for your OTP.",
-            "next_step": "Do not share it.",
-            "immediate_action": "x" * 201,
-        }
-    )
-
-    assert parsed.immediate_action is None
 
 
 @pytest.mark.parametrize("trusted_field", [{"language": "ta"}, {"source": "combined"}])

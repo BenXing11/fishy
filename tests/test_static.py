@@ -338,15 +338,7 @@ def test_check_still_works_behind_the_static_mount(
     assert response.status_code == 200
     body = response.json()
     assert body["verdict"] == "dont_trust"
-    assert set(body) == {
-        "verdict",
-        "reason",
-        "next_step",
-        "language",
-        "source",
-        "immediate_action",
-        "red_flags",
-    }
+    assert set(body) == {"verdict", "reason", "next_step", "language", "source"}
 
 
 def test_check_fail_safe_still_works_behind_the_static_mount(
@@ -367,79 +359,3 @@ def test_manifest_is_valid_json_on_disk() -> None:
     manifest = json.loads((STATIC / "manifest.json").read_text(encoding="utf-8"))
 
     assert manifest["icons"]
-
-
-def test_home_actions_carry_an_icon_and_a_hint() -> None:
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-
-    assert 'data-i18n="home.intro"' in html
-    for button, hint in (
-        ("go-paste", "home.pasteHint"),
-        ("go-photo", "home.photoHint"),
-        ("go-speak", "home.speakHint"),
-    ):
-        block = html.split(f'id="{button}"', 1)[1].split("</button>", 1)[0]
-        # The icon is decoration; the accessible name is the label plus hint.
-        assert 'aria-hidden="true"' in block, button
-        assert f'data-i18n="{hint}"' in block, button
-
-
-def test_examples_are_above_the_form_and_the_way_back() -> None:
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-
-    assert html.index('id="example-list"') < html.index('id="paste-form"')
-    assert html.index('id="paste-form"') < html.index('id="paste-back"')
-    assert 'id="examples-toggle"' in html
-
-
-def test_clipboard_has_a_visible_fallback() -> None:
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    source = (STATIC / "app.js").read_text(encoding="utf-8")
-
-    assert 'id="paste-clipboard"' in html
-    assert 'id="clipboard-note"' in html
-    assert 'role="status"' in html
-    assert "navigator.clipboard.readText()" in source
-    assert "copy.paste.clipboardFailed" in source
-    assert "copy.paste.clipboardEmpty" in source
-    assert "messageInput.focus()" in source
-
-
-def test_danger_only_help_block_is_wired() -> None:
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    source = (STATIC / "app.js").read_text(encoding="utf-8")
-
-    assert 'href="tel:1930"' in html
-    assert "https://cybercrime.gov.in" in html
-    assert 'target="_blank"' in html
-    assert 'rel="noopener"' in html
-    assert "helpBlock.hidden = !isDontTrust" in source
-    assert "verdictImmediate.hidden = !action" in source
-
-
-def test_the_why_block_falls_back_to_one_sentence() -> None:
-    source = (STATIC / "app.js").read_text(encoding="utf-8")
-
-    assert "verdictReason.hidden = flags.length > 0" in source
-    assert "verdictFlags.hidden = flags.length === 0" in source
-
-
-def test_family_share_has_a_fallback() -> None:
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    source = (STATIC / "app.js").read_text(encoding="utf-8")
-
-    assert "https://wa.me/?text=" in source
-    assert "navigator.share" in source
-    assert "navigator.clipboard.writeText" in source
-    assert 'id="family-note"' in html
-    assert "copy.verdict.familyCopied" in source
-    assert "copy.verdict.familyFailed" in source
-
-
-def test_the_topbar_group_labels_are_translated() -> None:
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    source = (STATIC / "app.js").read_text(encoding="utf-8")
-
-    assert 'data-i18n-aria="languageLabel"' in html
-    assert 'data-i18n-aria="textSizeLabel"' in html
-    assert 'document.querySelectorAll("[data-i18n-aria]")' in source

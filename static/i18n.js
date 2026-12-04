@@ -15,13 +15,9 @@ export const STRINGS = {
       xlarge: "Extra large text size",
     },
     home: {
-      intro: "Got a message that worries you?",
       paste: "Paste a message",
-      pasteHint: "Copy it from WhatsApp or SMS",
       photo: "Photo",
-      photoHint: "Take a picture of the message",
       speak: "Speak",
-      speakHint: "Read it out to me",
     },
     paste: {
       heading: "Paste the message",
@@ -32,12 +28,6 @@ export const STRINGS = {
       back: "Back",
       examplesTitle: "Try an example",
       empty: "Please paste the message first.",
-      clipboard: "Paste from clipboard",
-      clipboardDone: "Pasted. Check it looks right, then tap Check this.",
-      clipboardFailed:
-        "I couldn't read the clipboard. Press and hold in the box, then tap Paste.",
-      clipboardEmpty:
-        "The clipboard is empty. Press and hold in the box, then tap Paste.",
       exampleLabels: [
         "Digital arrest",
         "KYC link",
@@ -118,20 +108,13 @@ export const STRINGS = {
         "This is not a guarantee. If anything feels wrong, ask someone you trust.",
       replay: "Read it again",
       tellFamily: "Tell my family",
-      familyNote: "This opens WhatsApp with a message ready to send.",
-      familyCopied: "The message is copied. Open WhatsApp and paste it.",
-      familyFailed:
-        "I couldn't open WhatsApp or copy the message. Please ask someone you trust.",
       checkAnother: "Check another message",
-      callHelpline: "Call 1930 (cybercrime helpline)",
-      alreadySent:
-        "Already sent money? Call your bank right away, then report at",
       voiceUnavailable:
         "Voice is not available on this device. Please read the answer above.",
       failSafe: "I couldn't check this. Don't act on it yet.",
     },
     familyMessage:
-      'I got this message and I\'m not sure it\'s safe. Fishy? says: don\'t trust it. The message: "{text}"',
+      'I got this message and the app says do not trust it. Here is the message: "{text}" Please help me check it.',
   },
 
   // NEEDS NATIVE REVIEW - every string below is a draft translation.
@@ -146,13 +129,9 @@ export const STRINGS = {
       xlarge: "மிகப் பெரிய எழுத்து அளவு",
     },
     home: {
-      intro: "கவலை தரும் செய்தி வந்ததா?",
       paste: "செய்தியை ஒட்டவும்",
-      pasteHint: "WhatsApp அல்லது SMS-இல் இருந்து நகலெடுங்கள்",
       photo: "புகைப்படம்",
-      photoHint: "செய்தியைப் புகைப்படம் எடுங்கள்",
       speak: "பேசுங்கள்",
-      speakHint: "எனக்குப் படித்துச் சொல்லுங்கள்",
     },
     paste: {
       heading: "செய்தியை ஒட்டுங்கள்",
@@ -163,13 +142,6 @@ export const STRINGS = {
       back: "பின்செல்",
       examplesTitle: "ஒரு உதாரணத்தை முயற்சிக்கவும்",
       empty: "முதலில் செய்தியை ஒட்டவும்.",
-      clipboard: "நகலகத்திலிருந்து ஒட்டவும்",
-      clipboardDone:
-        "ஒட்டப்பட்டது. சரியாக உள்ளதா என்று பார்த்து, \"இதைச் சரிபார்க்கவும்\" என்பதைத் தட்டவும்.",
-      clipboardFailed:
-        "நகலகத்தைப் படிக்க முடியவில்லை. பெட்டியில் அழுத்திப் பிடித்து, பிறகு \"ஒட்டு\" என்பதைத் தட்டவும்.",
-      clipboardEmpty:
-        "நகலகம் காலியாக உள்ளது. பெட்டியில் அழுத்திப் பிடித்து, பிறகு \"ஒட்டு\" என்பதைத் தட்டவும்.",
       exampleLabels: [
         "டிஜிட்டல் கைது",
         "KYC இணைப்பு",
@@ -260,21 +232,13 @@ export const STRINGS = {
         "இது உத்தரவாதம் அல்ல. ஏதாவது சரியில்லை என்று தோன்றினால், நம்பிக்கையான ஒருவரிடம் கேளுங்கள்.",
       replay: "மீண்டும் படிக்கவும்",
       tellFamily: "என் குடும்பத்திற்குச் சொல்லுங்கள்",
-      familyNote:
-        "இது WhatsApp-ஐத் திறந்து, அனுப்பத் தயாராக ஒரு செய்தியைக் காட்டும்.",
-      familyCopied: "செய்தி நகலெடுக்கப்பட்டது. WhatsApp-ஐத் திறந்து ஒட்டவும்.",
-      familyFailed:
-        "WhatsApp-ஐத் திறக்கவோ செய்தியை நகலெடுக்கவோ முடியவில்லை. நம்பிக்கையான ஒருவரிடம் உதவி கேளுங்கள்.",
       checkAnother: "வேறொரு செய்தியைச் சரிபார்க்கவும்",
-      callHelpline: "1930-ஐ அழைக்கவும் (இணையக் குற்ற உதவி எண்)",
-      alreadySent:
-        "பணம் அனுப்பிவிட்டீர்களா? உடனே உங்கள் வங்கியை அழைக்கவும், பிறகு இங்கே புகார் செய்யவும்:",
       voiceUnavailable:
         "இந்தச் சாதனத்தில் குரல் வசதி இல்லை. மேலே உள்ள பதிலைப் படிக்கவும்.",
       failSafe: "இதை என்னால் சரிபார்க்க முடியவில்லை. இப்போது எதுவும் செய்ய வேண்டாம்.",
     },
     familyMessage:
-      'இந்தச் செய்தி எனக்கு வந்தது, இது பாதுகாப்பானதா என்று எனக்குத் தெரியவில்லை. Fishy? சொல்கிறது: இதை நம்ப வேண்டாம். செய்தி: "{text}"',
+      'இந்தச் செய்தி எனக்கு வந்தது. இதை நம்ப வேண்டாம் என்று செயலி சொல்கிறது. செய்தி: "{text}" தயவுசெய்து இதைச் சரிபார்க்க உதவுங்கள்.',
   },
 };
 

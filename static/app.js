@@ -26,10 +26,6 @@ const OCR_TIMEOUT_MS = 30000;
 // The confirm textarea and the server both cap the text at this many
 // characters. A spoken message is cut to the same length.
 const CONFIRM_MAX_CHARS = 2000;
-const PASTE_MAX_CHARS = 4000;
-// Enough of the original message for the family to recognise it, without a
-// WhatsApp link too long to open.
-const FAMILY_MAX_CHARS = 300;
 const PHOTO_MAX_SIDE = 1600;
 const PHOTO_QUALITY = 0.85;
 
@@ -78,10 +74,6 @@ const messageInput = $("#message-input");
 const pasteForm = $("#paste-form");
 const pasteError = $("#paste-error");
 const exampleList = $("#example-list");
-const examplesTitle = $("#examples-title");
-const examplesToggle = $("#examples-toggle");
-const clipboardButton = $("#paste-clipboard");
-const clipboardNote = $("#clipboard-note");
 const checkingText = $("#screen-checking .checking");
 const checkingStop = $("#checking-stop");
 const readingStop = $("#reading-stop");
@@ -93,20 +85,14 @@ const speechLive = $("#speech-live");
 const speakingAction = $("#speaking-action");
 const speakingBack = $("#speaking-back");
 const homeHeading = $("#home-heading");
-const pasteHeading = $("#paste-heading");
 const verdictHeading = $("#verdict-heading");
 const verdictCard = $("#verdict-card");
 const verdictReason = $("#verdict-reason");
 const verdictNext = $("#verdict-next");
-const verdictImmediate = $("#verdict-immediate");
-const verdictFlags = $("#verdict-flags");
 const reasonBlock = $("#reason-block");
 const nextBlock = $("#next-block");
-const helpBlock = $("#help-block");
 const guarantee = $("#verdict-guarantee");
 const familyLink = $("#family-link");
-const familyNote = $("#family-note");
-const familyStatus = $("#family-status");
 const checkAnother = $("#check-another");
 const replayButton = $("#replay");
 const voiceNotice = $("#voice-notice");
@@ -161,13 +147,6 @@ function applyLanguage() {
     }
   });
 
-  document.querySelectorAll("[data-i18n-aria]").forEach((element) => {
-    const value = getPath(copy, element.dataset.i18nAria);
-    if (typeof value === "string") {
-      element.setAttribute("aria-label", value);
-    }
-  });
-
   document.querySelectorAll("[data-lang]").forEach((button) => {
     button.setAttribute(
       "aria-pressed",
@@ -214,38 +193,11 @@ function renderExamples() {
     button.addEventListener("click", () => {
       messageInput.value = text;
       clearError();
-      clipboardNote.hidden = true;
-      updateExamples();
       messageInput.focus();
     });
     item.append(button);
     exampleList.append(item);
   });
-
-  updateExamples();
-}
-
-// Four examples while the box is empty; one "Try an example" button once there
-// is text to protect. Nothing is hidden behind a hover or a long press.
-function updateExamples() {
-  const hasText = messageInput.value.trim().length > 0;
-
-  // With text in the box the examples step back, so they cannot cover the
-  // message or push the Check button off the screen.
-  exampleList.hidden = hasText;
-  examplesTitle.hidden = hasText;
-  examplesToggle.hidden = !hasText;
-  clipboardButton.hidden = hasText;
-}
-
-function expandExamples() {
-  exampleList.hidden = false;
-  examplesTitle.hidden = false;
-  examplesToggle.hidden = true;
-  const first = exampleList.querySelector("button");
-  if (first) {
-    first.focus();
-  }
 }
 
 // ----------------------------------------------------------------- screens
@@ -271,11 +223,6 @@ function recordScreen(name, replace) {
 function paint(name, focus) {
   leaving = false;
 
-  if (state.screen === "paste" && name !== "paste") {
-    clipboardNote.hidden = true;
-    clipboardNote.textContent = "";
-  }
-
   if (state.screen === "verdict" && name !== "verdict") {
     stopSpeech();
   }
@@ -288,10 +235,6 @@ function paint(name, focus) {
     screenEls[key].hidden = key !== name;
   });
 
-  if (name === "paste") {
-    updateExamples();
-  }
-
   if (!focus) {
     return;
   }
@@ -299,8 +242,7 @@ function paint(name, focus) {
     homeHeading.tabIndex = -1;
     homeHeading.focus();
   } else if (name === "paste") {
-    pasteHeading.tabIndex = -1;
-    pasteHeading.focus();
+    messageInput.focus();
   } else if (name === "confirm") {
     confirmHeading.tabIndex = -1;
     confirmHeading.focus();
@@ -362,45 +304,6 @@ function showError(message) {
 function clearError() {
   pasteError.textContent = "";
   pasteError.hidden = true;
-}
-
-function showClipboardNote(message) {
-  clipboardNote.textContent = message;
-  clipboardNote.hidden = false;
-}
-
-async function pasteFromClipboard() {
-  const copy = strings();
-
-  if (!navigator.clipboard || typeof navigator.clipboard.readText !== "function") {
-    showClipboardNote(copy.paste.clipboardFailed);
-    messageInput.focus();
-    return;
-  }
-
-  let text = "";
-  try {
-    text = await navigator.clipboard.readText();
-  } catch {
-    // Permission denied, or the page is not in a secure context. Say so and
-    // put the cursor where the person can paste by hand.
-    showClipboardNote(copy.paste.clipboardFailed);
-    messageInput.focus();
-    return;
-  }
-
-  const trimmed = String(text || "").trim();
-  if (!trimmed) {
-    showClipboardNote(copy.paste.clipboardEmpty);
-    messageInput.focus();
-    return;
-  }
-
-  messageInput.value = trimmed.slice(0, PASTE_MAX_CHARS);
-  clearError();
-  showClipboardNote(copy.paste.clipboardDone);
-  updateExamples();
-  messageInput.focus();
 }
 
 // ------------------------------------------------------------------- check
@@ -889,65 +792,30 @@ function renderResult() {
   const isFailSafe = result.kind === "failsafe";
   const key = isFailSafe ? "failsafe" : result.verdict;
   const copy = STRINGS[result.language] || STRINGS.en;
-  const isDontTrust = !isFailSafe && key === "dont_trust";
-  const flags =
-    !isFailSafe &&
-    (isDontTrust || key === "be_careful") &&
-    Array.isArray(result.red_flags)
-      ? result.red_flags
-      : [];
 
   verdictCard.dataset.verdict = key;
   icons.forEach((icon) => {
     icon.classList.toggle("is-active", icon.dataset.icon === key);
   });
 
-  verdictFlags.replaceChildren();
-  flags.forEach((flag) => {
-    const item = document.createElement("li");
-    item.textContent = flag;
-    verdictFlags.append(item);
-  });
-
   if (isFailSafe) {
     verdictHeading.textContent = result.message;
-    verdictImmediate.textContent = "";
-    verdictImmediate.hidden = true;
     verdictReason.textContent = "";
     verdictNext.textContent = "";
     reasonBlock.hidden = true;
     nextBlock.hidden = true;
-    helpBlock.hidden = true;
     guarantee.hidden = true;
     familyLink.hidden = true;
-    familyNote.hidden = true;
-    familyStatus.hidden = true;
-    familyStatus.textContent = "";
   } else {
     verdictHeading.textContent = copy.verdict.labels[key];
-
-    // The big instruction is only ever a real one from the answer, and only
-    // on the verdict that needs it.
-    const action = isDontTrust ? result.immediate_action : null;
-    verdictImmediate.textContent = action || "";
-    verdictImmediate.hidden = !action;
-
-    // A list when there is one, the single sentence when there is not. The
-    // "Why" block is never blank.
     verdictReason.textContent = result.reason;
-    verdictReason.hidden = flags.length > 0;
-    verdictFlags.hidden = flags.length === 0;
-
     verdictNext.textContent = result.next_step;
     reasonBlock.hidden = false;
     nextBlock.hidden = false;
-    helpBlock.hidden = !isDontTrust;
     guarantee.hidden = key !== "looks_fine";
 
+    const isDontTrust = key === "dont_trust";
     familyLink.hidden = !isDontTrust;
-    familyNote.hidden = !isDontTrust;
-    familyStatus.hidden = true;
-    familyStatus.textContent = "";
     if (isDontTrust) {
       familyLink.href = familyUrl(state.message, result.language);
     }
@@ -956,96 +824,18 @@ function renderResult() {
   // There is always a way off this screen, including on the highest-risk
   // verdict where the family message is the main action.
   checkAnother.hidden = false;
-  checkAnother.classList.toggle("btn-primary", !isDontTrust);
-  checkAnother.classList.toggle("btn-secondary", isDontTrust);
+  const familyIsMain = key === "dont_trust";
+  checkAnother.classList.toggle("btn-primary", !familyIsMain);
+  checkAnother.classList.toggle("btn-secondary", familyIsMain);
   replayButton.hidden = false;
   voiceNotice.hidden = true;
 }
 
-function familyMessage(text, language) {
-  const copy = STRINGS[language] || STRINGS.en;
-  const short =
-    text.length > FAMILY_MAX_CHARS
-      ? `${text.slice(0, FAMILY_MAX_CHARS - 3)}...`
-      : text;
-  return copy.familyMessage.replace("{text}", short);
-}
-
 function familyUrl(text, language) {
-  return `https://wa.me/?text=${encodeURIComponent(familyMessage(text, language))}`;
-}
-
-function showFamilyStatus(message) {
-  familyStatus.textContent = message;
-  familyStatus.hidden = false;
-}
-
-function openFamily(event) {
-  // Leave modified clicks to the browser, so "open in a new tab" still works.
-  if (
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey ||
-    event.button !== 0
-  ) {
-    return;
-  }
-
-  event.preventDefault();
-
-  // A fresh try replaces whatever the last one said.
-  familyStatus.hidden = true;
-  familyStatus.textContent = "";
-
-  let opened = null;
-  try {
-    // No "noopener" feature string here: with it, the browser returns null
-    // even on success, and a blocked popup could not be told from an open one.
-    opened = window.open(familyLink.href, "_blank");
-  } catch {
-    opened = null;
-  }
-
-  if (opened) {
-    try {
-      opened.opener = null;
-    } catch {
-      // Cross-origin windows cannot be touched, which is the safe outcome.
-    }
-    return;
-  }
-
-  shareFamily();
-}
-
-async function shareFamily() {
-  const copy = strings();
-  const message = familyMessage(
-    state.message,
-    state.result ? state.result.language : state.language,
-  );
-
-  if (navigator.share) {
-    try {
-      await navigator.share({ text: message });
-      return;
-    } catch (error) {
-      if (error && error.name === "AbortError") {
-        return;
-      }
-    }
-  }
-
-  try {
-    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
-      throw new Error("unavailable");
-    }
-    await navigator.clipboard.writeText(message);
-    showFamilyStatus(copy.verdict.familyCopied);
-  } catch {
-    showFamilyStatus(copy.verdict.familyFailed);
-  }
+  const copy = STRINGS[language] || STRINGS.en;
+  const short = text.length > 300 ? `${text.slice(0, 297)}...` : text;
+  const message = copy.familyMessage.replace("{text}", short);
+  return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }
 
 // ------------------------------------------------------------------- voice
@@ -1099,21 +889,10 @@ async function speakResult() {
 
   const langTag = result.language === "ta" ? "ta-IN" : "en-IN";
   const copy = STRINGS[result.language] || STRINGS.en;
-
-  let text = result.message;
-  if (result.kind !== "failsafe") {
-    const parts = [copy.verdict.labels[result.verdict]];
-    if (result.verdict === "dont_trust" && result.immediate_action) {
-      parts.push(result.immediate_action);
-    }
-    if (Array.isArray(result.red_flags) && result.red_flags.length) {
-      parts.push(...result.red_flags);
-    } else {
-      parts.push(result.reason);
-    }
-    parts.push(result.next_step);
-    text = `${parts.filter(Boolean).join(". ")}.`;
-  }
+  const text =
+    result.kind === "failsafe"
+      ? result.message
+      : `${copy.verdict.labels[result.verdict]}. ${result.reason}. ${result.next_step}.`;
 
   const voices = await loadVoices();
   const voice = pickVoice(voices, langTag);
@@ -1234,15 +1013,7 @@ function wireEvents() {
     runCheck(messageInput.value);
   });
 
-  messageInput.addEventListener("input", () => {
-    clearError();
-    clipboardNote.hidden = true;
-    updateExamples();
-  });
-
-  examplesToggle.addEventListener("click", expandExamples);
-  clipboardButton.addEventListener("click", pasteFromClipboard);
-  familyLink.addEventListener("click", openFamily);
+  messageInput.addEventListener("input", clearError);
 
   confirmForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1277,8 +1048,6 @@ function wireEvents() {
     // the same answer rather than an empty one.
     messageInput.value = "";
     clearError();
-    clipboardNote.hidden = true;
-    clipboardNote.textContent = "";
     show("paste");
   });
 

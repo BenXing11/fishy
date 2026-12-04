@@ -41,7 +41,6 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schema import (
-    MAX_ACTION_LENGTH,
     MAX_TEXT_LENGTH,
     VERDICT_RANK,
     Language,
@@ -58,10 +57,6 @@ class LocalizedText(BaseModel):
 
     reason: str = Field(min_length=1)
     next_step: str = Field(min_length=1)
-    # A short command shown at the top of a dont_trust verdict. Optional: most
-    # patterns are warnings, not emergencies. Length is checked at load time,
-    # like reason and next_step.
-    immediate_action: str | None = None
 
 
 class MatchSpec(BaseModel):
@@ -125,12 +120,6 @@ def _load_patterns() -> tuple[Pattern, ...]:
                         f"{pattern.id}.{name}.{field} is {len(value)} characters, "
                         f"over the {MAX_TEXT_LENGTH} limit"
                     )
-            action = localized.immediate_action
-            if action is not None and len(action) > MAX_ACTION_LENGTH:
-                raise ValueError(
-                    f"{pattern.id}.{name}.immediate_action is {len(action)} "
-                    f"characters, over the {MAX_ACTION_LENGTH} limit"
-                )
     return patterns
 
 
@@ -307,7 +296,6 @@ class RuleMatch:
     verdict: Verdict
     reason: str
     next_step: str
-    immediate_action: str | None = None
 
 
 def match_rules(text: str, language: Language) -> RuleMatch:
@@ -342,7 +330,6 @@ def match_rules(text: str, language: Language) -> RuleMatch:
             verdict=best.severity,
             reason=localized.reason,
             next_step=localized.next_step,
-            immediate_action=localized.immediate_action,
         )
 
     if _is_injection(flat, raw):
@@ -371,5 +358,4 @@ def check_rules(text: str, language: Language) -> VerdictResult:
         next_step=match.next_step,
         language=language,
         source=Source.RULES,
-        immediate_action=match.immediate_action,
     )

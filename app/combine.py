@@ -20,26 +20,6 @@ from app.schema import (
 )
 
 
-def _presentation(
-    winner: VerdictResult, llm: VerdictResult
-) -> tuple[str | None, list[str]]:
-    """Choose the immediate action and the red flags for the winning verdict.
-
-    On a tie the rules wording wins, but the model's presentation is used: the
-    verdicts agree, so its list describes the same danger and is more specific
-    than anything a single KB entry can hold. When the rules are stricter than
-    the model, only the rules text is trusted.
-    """
-    if winner.verdict in (Verdict.LOOKS_FINE, Verdict.NOT_SURE):
-        return None, []
-
-    source = llm if llm.verdict is winner.verdict else winner
-    action = (
-        source.immediate_action if winner.verdict is Verdict.DONT_TRUST else None
-    )
-    return action, list(source.red_flags)
-
-
 def combine(
     rules: VerdictResult, llm: VerdictResult
 ) -> VerdictResult:
@@ -59,15 +39,12 @@ def combine(
             source=Source.COMBINED,
         )
 
-    action, flags = _presentation(winner, llm)
     return VerdictResult(
         verdict=winner.verdict,
         reason=winner.reason,
         next_step=winner.next_step,
         language=rules.language,
         source=Source.COMBINED,
-        immediate_action=action,
-        red_flags=flags,
     )
 
 
