@@ -71,6 +71,12 @@
         checkMessage,
         shouldRetry,
       } from "./check.js";
+      import {
+        canGoBack,
+        pushScreen,
+        replaceScreen,
+        stackAt,
+      } from "./nav.js";
       import { STRINGS } from "./i18n.js";
 
       const results = [];
@@ -416,6 +422,101 @@
           assert(
             STRINGS[language].checkingSlow !== STRINGS[language].checking,
             `${language} reuses the normal sentence`,
+          );
+        });
+      });
+
+      checkAsync("Stop during the wait prevents the second request", async () => {
+        let cancelled = false;
+        const fetch = fakeFetch([
+          { status: 0, body: null },
+          { status: 200, body: { verdict: "looks_fine" } },
+        ]);
+        const pause = {
+          sleep: async () => {
+            cancelled = true;
+          },
+        };
+
+        const result = await checkMessage({
+          fetchOnce: fetch.fetchOnce,
+          sleep: pause.sleep,
+          isCancelled: () => cancelled,
+        });
+
+        assertEqual(fetch.state.calls, 1, "fetch calls");
+        assertEqual(result.cancelled, true, "marked cancelled");
+      });
+
+      checkAsync("Stop after the first answer prevents a retry", async () => {
+        let cancelled = false;
+        const fetchOnce = async () => {
+          cancelled = true;
+          return { status: 503, body: null };
+        };
+
+        const result = await checkMessage({
+          fetchOnce,
+          sleep: async () => {},
+          isCancelled: () => cancelled,
+        });
+
+        assertEqual(result.attempts, 1, "attempts");
+      });
+
+      // --- nav.js: the screen stack ---------------------------------------
+      check("a screen is pushed once, and a repeat is ignored", () => {
+        let stack = pushScreen(["home"], "paste");
+        assertEqual(stack.join(","), "home,paste", "after push");
+
+        stack = pushScreen(stack, "paste");
+        assertEqual(stack.join(","), "home,paste", "repeat");
+      });
+
+      check("replace swaps the current screen and keeps the rest", () => {
+        const stack = replaceScreen(["home", "paste", "checking"], "verdict");
+        assertEqual(stack.join(","), "home,paste,verdict", "replaced");
+      });
+
+      check("a waiting screen never survives in history", () => {
+        let stack = pushScreen(["home", "paste"], "checking");
+        stack = replaceScreen(stack, "verdict");
+
+        assertEqual(stack.includes("checking"), false, "checking left behind");
+        assertEqual(stack.join(","), "home,paste,verdict", "stack");
+      });
+
+      check("going back cuts the forward history", () => {
+        const stack = stackAt(["home", "paste", "verdict"], 1);
+        assertEqual(stack.join(","), "home,paste", "at index 1");
+      });
+
+      check("a missing or impossible index falls back to home", () => {
+        assertEqual(stackAt(["home", "paste"], null).join(","), "home", "null");
+        assertEqual(stackAt(["home", "paste"], -1).join(","), "home", "negative");
+        assertEqual(
+          stackAt(["home", "paste"], 99).join(","),
+          "home,paste",
+          "past the end",
+        );
+      });
+
+      check("back is only offered when there is somewhere to go", () => {
+        assertEqual(canGoBack(["home"]), false, "root");
+        assertEqual(canGoBack(["home", "paste"]), true, "one screen deep");
+      });
+
+      check("both languages have the stop labels", () => {
+        ["en", "ta"].forEach((language) => {
+          const copy = STRINGS[language];
+          assert(
+            typeof copy.checkingStop === "string" && copy.checkingStop.length > 3,
+            `${language} checkingStop`,
+          );
+          assert(
+            typeof copy.photo.stopReading === "string" &&
+              copy.photo.stopReading.length > 3,
+            `${language} stopReading`,
           );
         });
       });

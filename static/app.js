@@ -10,6 +10,13 @@ import {
   checkMessage,
 } from "./check.js";
 import { normalizeResponse } from "./verdict.js";
+import {
+  ROOT,
+  canGoBack,
+  pushScreen,
+  replaceScreen,
+  stackAt,
+} from "./nav.js";
 
 // Speak is not built yet. Flip it when that slice lands.
 const FEATURES = { photo: true, speak: false };
@@ -62,6 +69,9 @@ const pasteForm = $("#paste-form");
 const pasteError = $("#paste-error");
 const exampleList = $("#example-list");
 const checkingText = $("#screen-checking .checking");
+const checkingStop = $("#checking-stop");
+const readingStop = $("#reading-stop");
+const problemBack = $("#problem-back");
 const homeHeading = $("#home-heading");
 const verdictHeading = $("#verdict-heading");
 const verdictCard = $("#verdict-card");
@@ -174,7 +184,27 @@ function renderExamples() {
 
 // ----------------------------------------------------------------- screens
 
-function show(name, { focus = true } = {}) {
+// The stack mirrors the browser's own history entries, one per screen. Back
+// events are matched against it, so a screen is never guessed from the DOM.
+let navStack = [ROOT];
+
+// Set while a Back is in flight, so a double tap cannot go back two screens.
+let leaving = false;
+
+function recordScreen(name, replace) {
+  navStack = replace ? replaceScreen(navStack, name) : pushScreen(navStack, name);
+  const entry = { screen: name, index: navStack.length - 1 };
+  if (replace) {
+    window.history.replaceState(entry, "");
+  } else {
+    window.history.pushState(entry, "");
+  }
+}
+
+// Move to a screen without touching history. Back itself uses this.
+function paint(name, focus) {
+  leaving = false;
+
   if (state.screen === "verdict" && name !== "verdict") {
     stopSpeech();
   }
@@ -203,7 +233,45 @@ function show(name, { focus = true } = {}) {
     problemHeading.focus();
   } else if (name === "verdict") {
     verdictHeading.focus();
+  } else if (name === "checking") {
+    checkingStop.focus();
+  } else if (name === "reading") {
+    readingStop.focus();
   }
+}
+
+// `replace` is for the waiting screens: checking and reading are not places,
+// so whatever follows them takes their history entry instead of adding one.
+function show(name, { focus = true, replace = false } = {}) {
+  const previous = state.screen;
+  paint(name, focus);
+  if (name !== previous) {
+    recordScreen(name, replace);
+  }
+}
+
+function goBack() {
+  if (leaving) {
+    return;
+  }
+  if (!canGoBack(navStack)) {
+    paint(ROOT, true);
+    return;
+  }
+  leaving = true;
+  window.history.back();
+}
+
+function onPopState(event) {
+  // A check or a photo read still running belongs to the screen we are
+  // leaving. Stop it before anything else happens.
+  cancelCheck();
+  cancelPhotoRead();
+
+  const index =
+    event.state && Number.isInteger(event.state.index) ? event.state.index : 0;
+  navStack = stackAt(navStack, index);
+  paint(navStack[navStack.length - 1], true);
 }
 
 function showError(message) {
@@ -219,6 +287,10 @@ function clearError() {
 // ------------------------------------------------------------------- check
 
 let slowTimer = 0;
+
+// The check currently in flight, if any. A run is an object so that a
+// cancelled run can be recognised even after a new one has started.
+let checkRun = null;
 
 function startSlowNotice() {
   state.checkingSlow = false;
@@ -243,9 +315,10 @@ function sleep(ms) {
 }
 
 // One attempt. Never throws: a request that never arrives is status 0.
-function fetchOnce(text) {
+function fetchOnce(text, run) {
   return async () => {
     const controller = new AbortController();
+    run.abort = controller;
     const timer = window.setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
 
     try {
@@ -264,8 +337,24 @@ function fetchOnce(text) {
       return { status: 0, body: null, aborted };
     } finally {
       window.clearTimeout(timer);
+      if (run.abort === controller) {
+        run.abort = null;
+      }
     }
   };
+}
+
+function cancelCheck() {
+  if (!checkRun) {
+    return;
+  }
+  checkRun.cancelled = true;
+  if (checkRun.abort) {
+    checkRun.abort.abort();
+  }
+  checkRun = null;
+  stopSlowNotice();
+  state.checking = false;
 }
 
 async function runCheck(text) {
@@ -293,22 +382,41 @@ async function runCheck(text) {
   show("checking");
   startSlowNotice();
 
+  const run = { cancelled: false, abort: null };
+  checkRun = run;
+
   let outcome = { status: 0, body: null };
 
   try {
-    outcome = await checkMessage({ fetchOnce: fetchOnce(trimmed), sleep });
+    outcome = await checkMessage({
+      fetchOnce: fetchOnce(trimmed, run),
+      sleep,
+      isCancelled: () => run.cancelled,
+    });
   } finally {
-    stopSlowNotice();
-    state.checking = false;
+    if (checkRun === run) {
+      stopSlowNotice();
+      state.checking = false;
+      checkRun = null;
+    }
+  }
+
+  // The person stopped waiting, or pressed Back. The screen has already moved
+  // on, so a late answer must not drag them to a verdict they did not ask for.
+  if (run.cancelled) {
+    return;
   }
 
   state.result = normalizeResponse(outcome.status, outcome.body, state.language);
   renderResult();
-  show("verdict");
+  show("verdict", { replace: true });
   speakResult();
 }
 
 // ------------------------------------------------------------------- photo
+
+// The photo read currently in flight, if any.
+let photoRun = null;
 
 function loadImage(file) {
   return new Promise((resolve, reject) => {
@@ -354,8 +462,9 @@ async function downscale(file) {
   });
 }
 
-async function uploadPhoto(blob) {
+async function uploadPhoto(blob, run) {
   const controller = new AbortController();
+  run.abort = controller;
   const timer = window.setTimeout(() => controller.abort(), OCR_TIMEOUT_MS);
 
   try {
@@ -381,7 +490,23 @@ async function uploadPhoto(blob) {
     return { kind: "error", code: aborted ? "timeout" : "network" };
   } finally {
     window.clearTimeout(timer);
+    if (run.abort === controller) {
+      run.abort = null;
+    }
   }
+}
+
+function cancelPhotoRead() {
+  if (!photoRun) {
+    return;
+  }
+  photoRun.cancelled = true;
+  if (photoRun.abort) {
+    photoRun.abort.abort();
+  }
+  photoRun = null;
+  state.photoBusy = false;
+  photoInput.value = "";
 }
 
 function photoMessage(problem) {
@@ -405,7 +530,8 @@ function renderProblem() {
 function showProblem(problem) {
   state.problem = problem;
   renderProblem();
-  show("problem");
+  // The reading screen was a wait; the problem takes its place in history.
+  show("problem", { replace: true });
 }
 
 async function handlePhoto(file) {
@@ -413,18 +539,28 @@ async function handlePhoto(file) {
     return;
   }
 
+  const run = { cancelled: false, abort: null };
+  photoRun = run;
   state.photoBusy = true;
   state.problem = null;
-  show("reading");
+  // A retry from the problem screen takes its place, so Back does not walk
+  // into the failure the person just moved past.
+  show("reading", { replace: state.screen === "problem" });
 
   try {
     const blob = await downscale(file);
+    if (run.cancelled) {
+      return;
+    }
     if (!blob) {
       showProblem({ kind: "error", code: "decode" });
       return;
     }
 
-    const result = await uploadPhoto(blob);
+    const result = await uploadPhoto(blob, run);
+    if (run.cancelled) {
+      return;
+    }
     if (result.kind === "error") {
       showProblem({ kind: "error", code: result.code });
       return;
@@ -439,12 +575,17 @@ async function handlePhoto(file) {
     confirmText.value = text;
     confirmError.textContent = "";
     confirmError.hidden = true;
-    show("confirm");
+    show("confirm", { replace: true });
   } catch {
-    showProblem({ kind: "error", code: "decode" });
+    if (!run.cancelled) {
+      showProblem({ kind: "error", code: "decode" });
+    }
   } finally {
-    state.photoBusy = false;
-    photoInput.value = "";
+    if (photoRun === run) {
+      state.photoBusy = false;
+      photoInput.value = "";
+      photoRun = null;
+    }
   }
 }
 
@@ -488,7 +629,12 @@ function renderResult() {
     }
   }
 
-  checkAnother.hidden = key === "dont_trust";
+  // There is always a way off this screen, including on the highest-risk
+  // verdict where the family message is the main action.
+  checkAnother.hidden = false;
+  const familyIsMain = key === "dont_trust";
+  checkAnother.classList.toggle("btn-primary", !familyIsMain);
+  checkAnother.classList.toggle("btn-secondary", familyIsMain);
   replayButton.hidden = false;
   voiceNotice.hidden = true;
 }
@@ -637,7 +783,7 @@ function wireEvents() {
     handlePhoto(photoInput.files && photoInput.files[0]);
   });
 
-  $("#paste-back").addEventListener("click", () => show("home"));
+  $("#paste-back").addEventListener("click", goBack);
 
   pasteForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -656,22 +802,35 @@ function wireEvents() {
     confirmError.hidden = true;
   });
 
-  $("#confirm-back").addEventListener("click", () => show("home"));
+  $("#confirm-back").addEventListener("click", goBack);
+
+  problemBack.addEventListener("click", goBack);
+
+  checkingStop.addEventListener("click", () => {
+    cancelCheck();
+    goBack();
+  });
+
+  readingStop.addEventListener("click", () => {
+    cancelPhotoRead();
+    goBack();
+  });
 
   $("#photo-retry").addEventListener("click", () => photoInput.click());
 
   $("#photo-to-paste").addEventListener("click", () => show("paste"));
 
   checkAnother.addEventListener("click", () => {
+    // The last verdict stays in memory, so Back from the paste screen shows
+    // the same answer rather than an empty one.
     messageInput.value = "";
-    state.message = "";
-    state.result = null;
     clearError();
     show("paste");
   });
 
   replayButton.addEventListener("click", speakResult);
 
+  window.addEventListener("popstate", onPopState);
   window.addEventListener("pagehide", stopSpeech);
 }
 
@@ -715,6 +874,10 @@ function init() {
 
   $("#go-photo").hidden = !FEATURES.photo;
   $("#go-speak").hidden = !FEATURES.speak;
+
+  // The home screen is the first history entry. Every screen after it pushes
+  // an entry, so the phone's Back button has somewhere to go.
+  window.history.replaceState({ screen: ROOT, index: 0 }, "");
 
   show("home", { focus: false });
   warmUp();

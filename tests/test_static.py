@@ -115,6 +115,7 @@ def test_static_shell_files_are_served() -> None:
         "/styles.css",
         "/app.js",
         "/check.js",
+        "/nav.js",
         "/verdict.js",
         "/i18n.js",
         "/sw.js",
@@ -159,8 +160,59 @@ def test_service_worker_passes_health_through_and_caches_the_retry_module() -> N
     # A cached /health would answer the warm-up request from disk and never
     # wake the host, which is the only thing that request is for.
     assert 'url.pathname === "/health"' in source
-    # app.js imports check.js, so a missing copy breaks the app offline.
+    # app.js imports check.js and nav.js, so a missing copy breaks the app
+    # offline.
     assert '"/check.js"' in source
+    assert '"/nav.js"' in source
+
+
+def test_every_screen_but_home_has_a_way_back() -> None:
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+
+    # A screen with no exit forces a reload, which loses the message.
+    exits = {
+        "paste": 'id="paste-back"',
+        "checking": 'id="checking-stop"',
+        "reading": 'id="reading-stop"',
+        "confirm": 'id="confirm-back"',
+        "problem": 'id="problem-back"',
+        "verdict": 'id="check-another"',
+    }
+
+    for screen, control in exits.items():
+        assert f'id="screen-{screen}"' in html, f"{screen} screen missing"
+        assert control in html, f"{screen} has no way back"
+
+
+def test_the_verdict_screen_always_offers_another_check() -> None:
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+
+    # "Tell my family" is the main action on dont_trust, but it must never be
+    # the only one: a person with nobody to message would be stuck.
+    assert 'checkAnother.hidden = key === "dont_trust"' not in source
+    assert "checkAnother.hidden = false" in source
+
+
+def test_navigation_uses_real_history_entries() -> None:
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+    nav = (STATIC / "nav.js").read_text(encoding="utf-8")
+
+    # The phone's own Back gesture must move between screens, not leave the app.
+    assert 'window.addEventListener("popstate", onPopState)' in source
+    assert "window.history.pushState" in source
+    assert "window.history.replaceState" in source
+    assert "window.history.back()" in source
+    assert "export function stackAt" in nav
+    assert "export function canGoBack" in nav
+
+
+def test_a_stopped_check_cannot_show_a_verdict() -> None:
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+
+    # A late answer must not drag the person to a screen they backed out of.
+    assert "run.cancelled" in source
+    assert "checkRun.abort.abort()" in source
+    assert "photoRun.abort.abort()" in source
 
 
 def test_app_warms_up_and_retries_once() -> None:

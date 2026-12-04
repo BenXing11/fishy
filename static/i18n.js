@@ -48,6 +48,7 @@ export const STRINGS = {
       confirmHint: "Please fix anything that looks wrong, then check it",
       check: "Check this",
       back: "Back",
+      stopReading: "Stop reading",
       tryAnother: "Try another photo",
       pasteInstead: "Paste the message",
       emptyRead:
@@ -72,6 +73,7 @@ export const STRINGS = {
     checking: "Checking this message...",
     checkingSlow:
       "Still checking. This can take up to a minute the first time.",
+    checkingStop: "Stop waiting",
     verdict: {
       why: "Why",
       next: "What to do next",
@@ -142,6 +144,8 @@ export const STRINGS = {
       confirmHint: "தவறாகத் தெரிவதைத் திருத்தி, பிறகு சரிபார்க்கவும்",
       check: "இதைச் சரிபார்க்கவும்",
       back: "பின்செல்",
+      // NEEDS NATIVE REVIEW - Slice 7 (getting unstuck).
+      stopReading: "படிப்பதை நிறுத்து",
       tryAnother: "வேறு புகைப்படம் முயற்சிக்கவும்",
       pasteInstead: "செய்தியை ஒட்டவும்",
       emptyRead:
@@ -169,6 +173,8 @@ export const STRINGS = {
     // NEEDS NATIVE REVIEW - Slice 6 (cold start).
     checkingSlow:
       "இன்னும் சரிபார்க்கிறேன். முதல் முறை ஒரு நிமிடம் வரை ஆகலாம்.",
+    // NEEDS NATIVE REVIEW - Slice 7 (getting unstuck).
+    checkingStop: "காத்திருப்பதை நிறுத்து",
     verdict: {
       why: "ஏன்",
       next: "அடுத்து என்ன செய்ய வேண்டும்",

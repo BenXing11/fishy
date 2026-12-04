@@ -42,16 +42,23 @@ export async function checkMessage({
   fetchOnce,
   sleep,
   retryDelayMs = RETRY_DELAY_MS,
+  isCancelled = () => false,
 }) {
   const first = await fetchOnce();
 
   // A request we gave up on has already spent its whole time budget. Waiting
   // again would double the wait without telling the person anything new.
-  if (first.aborted || !shouldRetry(first.status)) {
+  if (isCancelled() || first.aborted || !shouldRetry(first.status)) {
     return { ...first, attempts: 1 };
   }
 
   await sleep(retryDelayMs);
+
+  // The person may have pressed Stop while we were waiting. Do not start a
+  // second request behind their back.
+  if (isCancelled()) {
+    return { status: 0, body: null, cancelled: true, attempts: 1 };
+  }
 
   const second = await fetchOnce();
   return { ...second, attempts: 2 };
