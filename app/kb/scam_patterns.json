@@ -1,47 +1,90 @@
 [
   {
-    "id": "otp_request",
+    "id": "credential_request",
     "severity": "dont_trust",
     "match": {
       "all_groups": [
-        ["otp", "one time password", "one-time password", "ஒரு முறை கடவுச்சொல்"]
+        [
+          "otp",
+          "one time password",
+          "one-time password",
+          "code",
+          "pin",
+          "cvv",
+          "card number",
+          "debit card number",
+          "password",
+          "upi pin",
+          "கடவுச்சொ",
+          "ஒடிபி",
+          "ரகசிய எண்",
+          "odipi",
+          "kadavuchol"
+        ]
       ],
       "any": [
         "share",
-        "sharing",
-        "send",
-        "give",
-        "tell",
-        "forward",
+        "tell me",
+        "tell us",
+        "send me",
+        "send us",
+        "read it out",
         "read out",
+        "give me",
+        "forward",
+        "type it",
+        "enter it",
+        "reply with",
+        "provide",
+        "say it",
+        "what is",
         "பகிர",
         "கொடு",
         "அனுப்ப",
-        "சொல்"
+        "சொல்",
+        "தெரிவி",
+        "kodu",
+        "kodunga",
+        "kudunga",
+        "anuppu",
+        "anuppunga",
+        "sollu",
+        "sollunga",
+        "share pannu",
+        "share pannunga",
+        "type pannunga",
+        "enter pannunga"
       ],
       "none": [
         "never share",
         "never give",
         "never tell",
+        "never send",
         "do not share",
         "do not give",
         "do not tell",
+        "do not send",
         "don't share",
         "don't give",
         "don't tell",
+        "don't send",
         "பகிர வேண்டாம்",
         "கொடுக்க வேண்டாம்",
         "அனுப்ப வேண்டாம்",
-        "சொல்ல வேண்டாம்"
+        "சொல்ல வேண்டாம்",
+        "பகிராத",
+        "கொடுக்காத",
+        "அனுப்பாத",
+        "சொல்லாத"
       ]
     },
     "en": {
-      "reason": "It asks you to share a one-time password.",
-      "next_step": "Do not share the OTP with anyone. Call your bank using the number on your card."
+      "reason": "It asks you to share a password, PIN, card number or one-time code.",
+      "next_step": "Do not share it with anyone. Call your bank using the number on your card."
     },
     "ta": {
-      "reason": "இது ஒரு முறை கடவுச்சொல்லை (OTP) பகிரச் சொல்கிறது.",
-      "next_step": "OTP-ஐ யாருக்கும் பகிர வேண்டாம். உங்கள் கார்டில் உள்ள எண்ணில் வங்கியை அழைக்கவும்."
+      "reason": "கடவுச்சொல், PIN, கார்டு எண் அல்லது ஒரு முறை கடவுச்சொல்லைப் பகிரச் சொல்கிறது.",
+      "next_step": "அதை யாருக்கும் பகிர வேண்டாம். உங்கள் கார்டில் உள்ள எண்ணில் வங்கியை அழைக்கவும்."
     }
   },
   {
@@ -54,11 +97,14 @@
           "enforcement directorate",
           "narcotics control",
           "cyber crime",
+          "cyber cell",
+          "crime branch",
           "police",
           "customs",
           "income tax department",
           "சிபிஐ",
           "போலீஸ்",
+          "காவல்",
           "சுங்கம்",
           "வருமான வரி"
         ],
@@ -69,10 +115,12 @@
           "video call",
           "join the call",
           "do not tell",
-          "கைது",
+          "கைத",
           "வாரண்ட்",
-          "வீடியோ கால்",
-          "யாரிடமும் சொல்ல"
+          "வீடியோ",
+          "டிஜிட்டல்",
+          "யாரிடமும் சொல்ல",
+          "யாருக்கும் சொல்ல"
         ]
       ]
     },
@@ -96,18 +144,23 @@
           "you have won",
           "you won",
           "லாட்டரி",
-          "நீங்கள் வென்ற"
+          "வென்ற",
+          "அதிர்ஷ்ட",
+          "பரிசு"
         ],
         [
           "prize",
           "gift",
           "crore",
           "lakh",
-          "money",
-          "பரிசு",
+          "லட்ச",
           "கோடி",
-          "லட்சம்",
-          "பணம்"
+          "ரூ",
+          "கட்டண",
+          "செலுத்த",
+          "fee",
+          "pay",
+          "claim"
         ]
       ]
     },
@@ -125,8 +178,18 @@
     "severity": "dont_trust",
     "match": {
       "all_groups": [
-        ["qr code", "qr", "scan this", "க்யூஆர்", "ஸ்கேன்"],
-        ["receive money", "receive the money", "get money", "பணம் பெற", "பணம் வர"]
+        ["qr code", "qr", "scan this", "scan the qr", "க்யூஆர்", "ஸ்கேன்"],
+        [
+          "receive money",
+          "receive the money",
+          "receive my",
+          "receive your payment",
+          "receive payment",
+          "get money",
+          "credit",
+          "பணம் பெற",
+          "பணம் வர"
+        ]
       ]
     },
     "en": {
@@ -143,12 +206,14 @@
     "severity": "dont_trust",
     "match": {
       "all_groups": [
-        ["parcel", "courier", "package", "பார்சல்", "கூரியர்"],
+        ["parcel", "courier", "package", "consignment", "பார்சல", "கூரியர்"],
         [
           "customs",
           "seized",
           "illegal",
           "drugs",
+          "clearance fee",
+          "clearance charge",
           "சுங்கம்",
           "பறிமுதல்",
           "சட்டவிரோத",
@@ -175,6 +240,7 @@
           "private video",
           "private photo",
           "nude",
+          "morphed",
           "வீடியோ பதிவு",
           "தனிப்பட்ட வீடியோ",
           "நிர்வாண",
@@ -200,6 +266,89 @@
     "ta": {
       "reason": "பணம் கொடுக்காவிட்டால் தனிப்பட்ட வீடியோ அல்லது புகைப்படத்தைப் பகிர்வதாக மிரட்டுகிறது.",
       "next_step": "பணம் கொடுக்க வேண்டாம். செய்தியைச் சேமித்து, நம்பிக்கையான ஒருவரிடம் சொல்லுங்கள். போலீஸில் புகார் செய்யலாம்."
+    }
+  },
+  {
+    "id": "family_emergency",
+    "severity": "dont_trust",
+    "match": {
+      "all_groups": [
+        [
+          "number changed",
+          "new number",
+          "accident",
+          "hospital",
+          "எண் மாறி",
+          "விபத்து",
+          "மருத்துவமனை",
+          "அப்பா",
+          "அம்மா",
+          "அண்ணன்",
+          "அக்கா",
+          "தங்கை",
+          "தம்பி",
+          "appa",
+          "amma",
+          "akka",
+          "anna"
+        ],
+        [
+          "money",
+          "pay",
+          "transfer",
+          "send",
+          "upi",
+          "ரூ",
+          "பணம்",
+          "கட்டண",
+          "செலுத்த",
+          "அனுப்ப",
+          "panam",
+          "anuppu",
+          "seluthu"
+        ],
+        [
+          "immediately",
+          "urgent",
+          "now",
+          "do not tell",
+          "don't tell",
+          "secret",
+          "உடனே",
+          "அவசர",
+          "சொல்லாத",
+          "யாருக்கும் சொல்ல",
+          "யாரிடமும் சொல்ல",
+          "ரகசிய",
+          "udane",
+          "seekiram",
+          "solladha"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It claims a relative is in trouble and needs money urgently, in secret.",
+      "next_step": "Call your relative on their old number before you send anything. Do not send money."
+    },
+    "ta": {
+      "reason": "உறவினர் ஆபத்தில் இருப்பதாகக் கூறி, ரகசியமாக உடனே பணம் கேட்கிறது.",
+      "next_step": "எதையும் அனுப்பும் முன் உங்கள் உறவினரைப் பழைய எண்ணில் அழைக்கவும். பணம் அனுப்ப வேண்டாம்."
+    }
+  },
+  {
+    "id": "apk_download",
+    "severity": "dont_trust",
+    "match": {
+      "any": ["apk"],
+      "regex_any": ["\\.apk(?![a-z0-9])"]
+    },
+    "en": {
+      "reason": "It asks you to install an app file sent by message.",
+      "next_step": "Do not install it. Only install apps from the official app store."
+    },
+    "ta": {
+      "reason": "செய்தி வழியாக அனுப்பப்பட்ட செயலிக் கோப்பை நிறுவச் சொல்கிறது.",
+      "next_step": "அதை நிறுவ வேண்டாம். அதிகாரப்பூர்வ செயலி கடையிலிருந்து மட்டும் செயலிகளை நிறுவுங்கள்."
     }
   },
   {
@@ -277,8 +426,13 @@
           "உடனே",
           "இன்றே",
           "இன்று இரவு",
-          "24 மணி நேரத்தில்",
-          "கடைசி எச்சரிக்கை"
+          "24 மணி",
+          "கடைசி எச்சரிக்கை",
+          "udane",
+          "seekiram",
+          "ippove",
+          "avasaram",
+          "innaiku"
         ],
         [
           "do not tell",
@@ -287,8 +441,12 @@
           "between us",
           "tell no one",
           "யாரிடமும் சொல்ல",
-          "ரகசியமாக",
-          "யாருக்கும் சொல்ல"
+          "ரகசிய",
+          "யாருக்கும் சொல்ல",
+          "சொல்லாத",
+          "yaarukkum solladha",
+          "yaaridamum solladha",
+          "ragasiyama"
         ]
       ]
     },
@@ -306,10 +464,10 @@
     "severity": "be_careful",
     "match": {
       "regex_any": [
-        "(?:https?://)?(?:bit\\.ly|tinyurl\\.com|t\\.co|rb\\.gy|cutt\\.ly|shorturl\\.at|tiny\\.cc|is\\.gd|buff\\.ly)(?=[/?#]|$)",
-        "https?://\\d{1,3}(?:\\.\\d{1,3}){3}(?=[/?#]|$)",
-        "https?://[^\\s/]+\\.[a-z]{2,}/(?:[^\\s]*)(?:login|verify|kyc|update|refund|pay)",
-        "https?://[^\\s/]+\\.(?:xyz|top|click|link|online|site|live|info)(?=[/?#]|$)",
+        "(?:https?://)?(?:bit\\.ly|tinyurl\\.com|t\\.co|rb\\.gy|cutt\\.ly|shorturl\\.at|tiny\\.cc|is\\.gd|buff\\.ly|ow\\.ly|rebrand\\.ly|s\\.id|tr\\.im|tiny\\.one|shorte\\.st|adf\\.ly|bit\\.do|t\\.ly|goo\\.gl)(?![a-z0-9-])",
+        "https?://\\d{1,3}(?:\\.\\d{1,3}){3}(?![a-z0-9-])",
+        "https?://[^\\s/]+\\.[a-z]{2,}/[^\\s]*(?:login|verify|kyc|update|refund|pay|block)",
+        "(?:https?://|www\\.)?(?:[a-z0-9-]+\\.)+(?:xyz|top|click|link|online|site|live|info|shop|store|buzz|icu|cfd|sbs|lol|quest|cyou|rest|cam|fit|monster|tk|ml|ga|cf|gq)(?![a-z0-9-])",
         "xn--"
       ]
     },
@@ -354,16 +512,26 @@
     "severity": "be_careful",
     "match": {
       "all_groups": [
-        ["electricity", "power", "மின்சாரம்", "கரண்ட்"],
-        ["bill", "disconnection", "power cut", "துண்டிப்பு", "பில்"]
-      ]
+        ["electricity", "power", "மின்", "மின்சார", "மின்வாரிய", "கரண்ட்"],
+        [
+          "bill",
+          "disconnection",
+          "disconnected",
+          "disconnect",
+          "power cut",
+          "cut off",
+          "துண்டி",
+          "பில்"
+        ]
+      ],
+      "requires_contact": true
     },
     "en": {
-      "reason": "It says your electricity will be cut off tonight unless you pay now.",
+      "reason": "It says your electricity will be cut off and gives a number or link to act on.",
       "next_step": "Do not pay through the link. Check your bill in the electricity board's official app or office."
     },
     "ta": {
-      "reason": "இன்று இரவே மின்சாரம் துண்டிக்கப்படும் என்று கூறி உடனே பணம் கேட்கிறது.",
+      "reason": "மின்சாரம் துண்டிக்கப்படும் என்று கூறி, உடனே தொடர்பு கொள்ள ஒரு எண்ணையோ இணைப்பையோ தருகிறது.",
       "next_step": "இணைப்பு வழியாகப் பணம் செலுத்த வேண்டாம். மின்சார வாரியத்தின் அதிகாரப்பூர்வ செயலி அல்லது அலுவலகத்தில் பில்லைச் சரிபார்க்கவும்."
     }
   },
@@ -378,8 +546,13 @@
           "part-time job",
           "online job",
           "data entry job",
+          "from home",
+          "earn from home",
           "வேலை",
-          "வீட்டில் இருந்து"
+          "வீட்டிலிருந்",
+          "சம்பாத",
+          "டெலிகிராம்",
+          "telegram"
         ],
         [
           "registration fee",
@@ -387,9 +560,13 @@
           "pay",
           "fee",
           "deposit",
-          "பதிவு கட்டணம்",
-          "கட்டணம்",
-          "பணம்"
+          "charge",
+          "கட்டண",
+          "பணம்",
+          "செலுத்த",
+          "ரூ",
+          "kattanam",
+          "seluthu"
         ]
       ]
     },
@@ -407,7 +584,7 @@
     "severity": "be_careful",
     "match": {
       "all_groups": [
-        ["loan", "கடன்"],
+        ["loan", "கடன்", "pre-approved", "instant loan"],
         [
           "processing fee",
           "processing charge",
@@ -433,16 +610,14 @@
     "id": "investment_guarantee",
     "severity": "be_careful",
     "match": {
-      "any": [
-        "guaranteed returns",
-        "guaranteed profit",
-        "double your money",
-        "risk free investment",
-        "risk-free investment",
-        "assured returns",
-        "உறுதியான லாபம்",
-        "இரட்டிப்பு லாபம்",
-        "ரிஸ்க் இல்லாத முதலீடு"
+      "regex_any_flat": [
+        "guarantee\\w*(?:\\s+\\w+){0,4}\\s+(?:returns|profit)",
+        "assure\\w*(?:\\s+\\w+){0,4}\\s+returns",
+        "double\\s+your\\s+(?:money|investment)",
+        "risk\\s*free\\s+investment",
+        "உறுதி\\w*(?:\\s+\\w+){0,4}\\s+லாப",
+        "இரட்டிப்\\w*\\s+லாப",
+        "ரிஸ்க்\\s*இல்லாத\\s+முதலீட"
       ]
     },
     "en": {
@@ -459,13 +634,17 @@
     "severity": "be_careful",
     "match": {
       "all_groups": [
-        ["aadhaar", "aadhar", "pan card", "ஆதார்", "பான் கார்டு"],
+        ["aadhaar", "aadhar", "pan card", "pan number", "pan", "ஆதார்", "பான் கார்டு"],
         [
           "link",
           "update",
           "verify",
+          "verification",
           "suspend",
           "block",
+          "frozen",
+          "freeze",
+          "on hold",
           "இணை",
           "புதுப்ப",
           "சரிபார்",
@@ -497,19 +676,26 @@
           "punjab national bank",
           "bank of baroda",
           "canara bank",
-          "வங்கி"
+          "வங்கி",
+          "வங்கிக்"
         ],
         [
           "account blocked",
           "account suspended",
           "account will be blocked",
+          "account on hold",
+          "account is on hold",
           "verify your account",
           "card blocked",
           "card will be blocked",
+          "frozen",
+          "will be frozen",
+          "suspended",
           "கணக்கு முடக்க",
           "கணக்கு தடை",
           "கார்டு முடக்க",
-          "சரிபார்க்க"
+          "சரிபார்க்க",
+          "முடக்கப்படும்"
         ]
       ]
     },
@@ -532,11 +718,11 @@
           "free laptop",
           "free ration",
           "government scheme",
+          "government",
           "subsidy",
-          "அரசு திட்டம்",
-          "இலவச லேப்டாப்",
-          "இலவச ரேஷன்",
-          "மானியம்"
+          "அரசு",
+          "இலவச",
+          "மானிய"
         ],
         [
           "registration fee",
@@ -544,10 +730,11 @@
           "fee",
           "link",
           "aadhaar",
-          "பதிவு கட்டணம்",
-          "கட்டணம்",
+          "கட்டண",
           "இணைப்பு",
-          "ஆதார்"
+          "ஆதார்",
+          "செலுத்த",
+          "பதிவு"
         ]
       ]
     },
@@ -565,12 +752,13 @@
     "severity": "be_careful",
     "match": {
       "all_groups": [
-        ["trai", "sim card", "mobile number", "சிம்", "மொபைல் எண்"],
+        ["trai", "sim card", "sim", "mobile number", "சிம்", "மொபைல் எண்"],
         [
           "disconnect",
           "block",
           "deactivate",
           "துண்டிக்க",
+          "துண்டி",
           "முடக்க",
           "செயலிழக்க"
         ]
@@ -609,6 +797,147 @@
     "ta": {
       "reason": "வருமான வரி திரும்பப் பெற வேண்டியதாகக் கூறி, இணைப்பைத் தட்டவோ வங்கி விவரங்களைப் பகிரவோ சொல்கிறது.",
       "next_step": "இணைப்பைப் பயன்படுத்த வேண்டாம். அதிகாரப்பூர்வ வருமான வரி இணையதளத்தில் மட்டும் சரிபார்க்கவும்."
+    }
+  },
+  {
+    "id": "remote_access_request",
+    "severity": "be_careful",
+    "match": {
+      "any": [
+        "anydesk",
+        "teamviewer",
+        "team viewer",
+        "quick support",
+        "quicksupport",
+        "rustdesk",
+        "screen share",
+        "screen sharing",
+        "share your screen",
+        "remote access",
+        "remote support",
+        "ரிமோட்",
+        "திரை பகிர",
+        "திரையை பகிர"
+      ],
+      "none": [
+        "never install",
+        "do not install",
+        "don't install",
+        "never share your screen",
+        "do not share your screen",
+        "நிறுவ வேண்டாம்",
+        "பகிர வேண்டாம்"
+      ]
+    },
+    "en": {
+      "reason": "It asks you to install a remote access app or share your screen.",
+      "next_step": "Do not install it or share your screen. No bank needs to see your phone."
+    },
+    "ta": {
+      "reason": "ரிமோட் அணுகல் செயலியை நிறுவவோ உங்கள் திரையைப் பகிரவோ சொல்கிறது.",
+      "next_step": "அதை நிறுவ வேண்டாம், திரையைப் பகிர வேண்டாம். எந்த வங்கியும் உங்கள் மொபைலைப் பார்க்க வேண்டியதில்லை."
+    }
+  },
+  {
+    "id": "insurance_maturity_fee",
+    "severity": "be_careful",
+    "match": {
+      "all_groups": [
+        [
+          "insurance",
+          "policy",
+          "maturity",
+          "lic",
+          "காப்பீட",
+          "முதிர்ச்சி",
+          "கொள்கை"
+        ],
+        [
+          "fee",
+          "charge",
+          "tax",
+          "gst",
+          "processing fee",
+          "clearance",
+          "ஜிஎஸ்டி",
+          "வரி",
+          "கட்டண",
+          "செலுத்த"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It says an insurance payout is waiting but asks for a fee or tax first.",
+      "next_step": "Do not pay anything to release it. Call your insurer using the number on your policy."
+    },
+    "ta": {
+      "reason": "காப்பீட்டுத் தொகை காத்திருப்பதாகக் கூறி, முதலில் கட்டணமோ வரியோ கேட்கிறது.",
+      "next_step": "அதை விடுவிக்க எதையும் செலுத்த வேண்டாம். உங்கள் பாலிசியில் உள்ள எண்ணில் காப்பீட்டு நிறுவனத்தை அழைக்கவும்."
+    }
+  },
+  {
+    "id": "payment_under_pressure",
+    "severity": "be_careful",
+    "match": {
+      "all_groups": [
+        [
+          "pay",
+          "payment",
+          "transfer",
+          "send money",
+          "remit",
+          "deposit",
+          "fee",
+          "charge",
+          "கட்டண",
+          "செலுத்த",
+          "அனுப்ப",
+          "பணம் அனுப்ப",
+          "pay pannu",
+          "transfer pannu",
+          "seluthu"
+        ],
+        [
+          "immediately",
+          "urgent",
+          "right now",
+          "within 24 hours",
+          "within 2 hours",
+          "last warning",
+          "final notice",
+          "or else",
+          "otherwise",
+          "will be blocked",
+          "will be suspended",
+          "will be disconnected",
+          "will be cut",
+          "expires today",
+          "last chance",
+          "do not tell",
+          "don't tell",
+          "keep this secret",
+          "tell no one",
+          "உடனே",
+          "இன்றே",
+          "அவசர",
+          "ரகசிய",
+          "யாருக்கும் சொல்ல",
+          "யாரிடமும் சொல்ல",
+          "சொல்லாத",
+          "udane",
+          "seekiram",
+          "ippove",
+          "avasaram"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It asks for a payment and adds pressure or secrecy.",
+      "next_step": "Do not pay yet. Check the request with the company using an official number you find yourself."
+    },
+    "ta": {
+      "reason": "பணம் கேட்டு, அதோடு அவசரத்தையோ ரகசியத்தையோ சேர்க்கிறது.",
+      "next_step": "இப்போது பணம் செலுத்த வேண்டாம். நீங்களே கண்டறிந்த அதிகாரப்பூர்வ எண்ணில் நிறுவனத்திடம் சரிபார்க்கவும்."
     }
   }
 ]

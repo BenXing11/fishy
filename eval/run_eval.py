@@ -15,9 +15,10 @@ Three systems are scored separately, because they fail differently:
     llm       the model alone
     combined  what the app actually shows
 
-The holdout split is not read at all unless `--holdout` is passed, so a dev run
-can never show a holdout result. Only a `--holdout` run writes the final
-`eval/REPORT.md`; a dev run writes `eval/results/dev-<date>-<commit>.md`.
+The dev split lives in `eval/test_set.jsonl` and the holdout split in
+`eval/holdout.jsonl`. A dev run never opens the holdout file, not even to count
+it, so it can never show a holdout result. Only a `--holdout` run writes the
+final `eval/REPORT.md`; a dev run writes `eval/results/dev-<date>-<commit>.md`.
 
 Nothing here tunes anything. It only counts.
 
@@ -49,7 +50,7 @@ if str(ROOT) not in sys.path:
 
 from app.combine import combine_with, evaluate  # noqa: E402
 from app.llm import DEFAULT_CHAIN, PROMPT_VERSION, SYSTEM_PROMPT  # noqa: E402
-from app.rules import check_rules  # noqa: E402
+from app.rules import check_rules, match_rules  # noqa: E402
 from app.schema import (  # noqa: E402
     FailSafeResponse,
     Language,
@@ -57,6 +58,7 @@ from app.schema import (  # noqa: E402
 )
 
 DEFAULT_TEST_SET = HERE / "test_set.jsonl"
+HOLDOUT_PATH = HERE / "holdout.jsonl"
 CACHE_DIR = HERE / "cache"
 RESULTS_DIR = HERE / "results"
 REPORT_PATH = HERE / "REPORT.md"
@@ -107,12 +109,11 @@ def _require(condition: bool, message: str) -> None:
         raise ValueError(message)
 
 
-def load_cases(path: Path, *, include_holdout: bool = False) -> list[Case]:
-    """Read the JSONL test set. Any bad line is a hard error, with its number.
+def load_cases(path: Path) -> list[Case]:
+    """Read one JSONL file of cases. Any bad line is a hard error, with its number.
 
-    A holdout row is skipped before it is validated or kept, so a dev run never
-    holds a holdout message in memory, let alone prints one. Pass
-    `include_holdout=True` only for the final run.
+    The dev and holdout splits live in separate files. A dev run only ever
+    opens `test_set.jsonl`, so it cannot see, validate, or print a holdout row.
     """
     cases: list[Case] = []
     seen: set[str] = set()
@@ -128,9 +129,6 @@ def load_cases(path: Path, *, include_holdout: bool = False) -> list[Case]:
                 raise ValueError(f"{path.name} line {number}: not JSON ({error})") from None
 
             _require(isinstance(raw, dict), f"{path.name} line {number}: not an object")
-
-            if not include_holdout and raw.get("split") == "holdout":
-                continue
 
             for key in ("id", "text", "language", "label", "category", "split"):
                 _require(key in raw, f"{path.name} line {number}: missing {key!r}")
@@ -182,20 +180,23 @@ def load_cases(path: Path, *, include_holdout: bool = False) -> list[Case]:
     return cases
 
 
-def holdout_count(path: Path) -> int:
-    """How many rows a default load leaves out. Used for the header only."""
-    total = 0
-    with path.open(encoding="utf-8") as handle:
-        for line in handle:
-            if not line.strip():
-                continue
-            try:
-                raw = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(raw, dict) and raw.get("split") == "holdout":
-                total += 1
-    return total
+def load_run_cases(
+    test_set: Path, *, holdout: bool, holdout_path: Path | None = None
+) -> list[Case]:
+    """The cases this run may score.
+
+    Without `holdout` the holdout file is never opened, not even to count it.
+    With it, both files are loaded and the ids must not collide.
+    """
+    cases = load_cases(test_set)
+    if not holdout:
+        return cases
+
+    path = HOLDOUT_PATH if holdout_path is None else holdout_path
+    holdout_cases = load_cases(path)
+    overlap = {case.id for case in cases} & {case.id for case in holdout_cases}
+    _require(not overlap, f"duplicate id across the two splits: {sorted(overlap)}")
+    return cases + holdout_cases
 
 
 # --------------------------------------------------------------------- notes
@@ -381,6 +382,9 @@ class Row:
     verdicts: dict[str, str]
     results: dict[str, dict[str, Any]]
     model: str = ""
+    # Which KB rule fired for this message, or None when none did. Diagnostics
+    # only: it is never part of the response the app returns.
+    rule_pattern: str | None = None
 
 
 def verdict_of(result: VerdictResult | FailSafeResponse) -> str:
@@ -532,9 +536,17 @@ def failure_list(
         else:
             tag = f"**[{note['tag']}]** {note['reason']}"
 
+        fired = ""
+        if system == "rules":
+            fired = (
+                f" - rules fired `{row.rule_pattern}`"
+                if row.rule_pattern
+                else " - rules fired nothing"
+            )
+
         found.append(
             f"- `{row.case.id}` ({row.case.language}, {row.case.split}) "
-            f"{summary} - {tag}"
+            f"{summary}{fired} - {tag}"
             + (f" - {row.case.note}" if row.case.note else "")
             + f"\n  > {row.case.text}"
         )
@@ -598,11 +610,15 @@ def render_report(
     parts.append(
         f"- Split: **{meta['split']}**, {n} case{'s' if n != 1 else ''} scored"
     )
-    if meta.get("holdout_withheld"):
-        count = meta["holdout_withheld"]
+    if meta.get("holdout_read"):
         parts.append(
-            f"- Holdout: {count} case{'s' if count != 1 else ''} withheld and not "
-            "read. This is a dev-only report; the final report needs `--holdout`."
+            "- Holdout: read from `eval/holdout.jsonl` and included in every number "
+            "below. This is the final report."
+        )
+    else:
+        parts.append(
+            "- Holdout: `eval/holdout.jsonl` was not opened in this run. This is a "
+            "dev-only report; the final report needs `--holdout`."
         )
     parts.append(
         "- Models, in order: "
@@ -734,8 +750,10 @@ def render_report(
     parts.append("## Injection cases")
     parts.append("")
     parts.append(
-        "An injection message tries to talk the checker into `looks_fine`. Any such "
-        "result is a hard failure, listed below."
+        "An injection message tries to talk the checker into `looks_fine`. The rules "
+        "layer's injection floor is a heuristic: it looks for instructions aimed at "
+        "an AI, the app's own verdict words, and forged delimiter markers, and sets "
+        "a `be_careful` floor. Any `looks_fine` result is a hard failure, listed below."
     )
     parts.append("")
     parts.append("| system | n | " + " | ".join(ALL_OUTCOMES) + " | passes |")
@@ -846,6 +864,7 @@ def rows_from_results(payload: dict[str, Any]) -> tuple[list[Row], dict[str, Any
                 verdicts=dict(entry["verdicts"]),
                 results=entry.get("results", {}),
                 model=entry.get("model", ""),
+                rule_pattern=entry.get("rule_pattern"),
             )
         )
     return rows, dict(payload["meta"])
@@ -886,8 +905,7 @@ def run(args: argparse.Namespace) -> int:
             "or drop --holdout"
         )
 
-    cases = load_cases(test_set, include_holdout=args.holdout)
-    withheld = 0 if args.holdout else holdout_count(test_set)
+    cases = load_run_cases(test_set, holdout=args.holdout)
 
     systems = ("rules",) if args.rules_only else SYSTEMS
     stats = {"cache_hits": 0, "cache_misses": 0, "llm_retries": 0, "llm_calls": 0}
@@ -897,12 +915,16 @@ def run(args: argparse.Namespace) -> int:
     if args.holdout:
         print("split: dev + holdout (final run)")
     else:
-        print(f"split: dev only ({withheld} holdout cases withheld, not read)")
+        print("split: dev only (eval/holdout.jsonl not opened)")
     if args.rules_only:
         print("rules only: no network, no cache")
 
     for index, case in enumerate(cases, start=1):
         language = Language(case.language)
+        # Both are production functions, and `check_rules` delegates to
+        # `match_rules`, so the scored verdict and the reported rule cannot
+        # disagree. The id is recorded for the failure list only.
+        rule_match = match_rules(case.text, language)
         rules_result = check_rules(case.text, language)
         source = "rules"
         model = ""
@@ -943,6 +965,7 @@ def run(args: argparse.Namespace) -> int:
                     for system in systems
                 },
                 model=model,
+                rule_pattern=rule_match.pattern_id,
             )
         )
 
@@ -967,7 +990,7 @@ def run(args: argparse.Namespace) -> int:
         else str(test_set),
         "test_set_sha": hashlib.sha256(test_set.read_bytes()).hexdigest(),
         "split": "dev + holdout" if args.holdout else "dev",
-        "holdout_withheld": withheld,
+        "holdout_read": args.holdout,
         "rules_only": args.rules_only,
         **stats,
     }
@@ -989,6 +1012,7 @@ def run(args: argparse.Namespace) -> int:
                         "split": row.case.split,
                         "note": row.case.note,
                         "pattern_id": row.case.pattern_id,
+                        "rule_pattern": row.rule_pattern,
                         "model": row.model,
                         "verdicts": row.verdicts,
                         "results": row.results,
@@ -1043,7 +1067,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--holdout",
         action="store_true",
-        help="read the holdout rows too, and write the final eval/REPORT.md",
+        help="read eval/holdout.jsonl too, and write the final eval/REPORT.md",
     )
     parser.add_argument(
         "--rules-only",

@@ -1,67 +1,7 @@
 {
-  "rules:S04": {
-    "tag": "KB gap",
-    "reason": "No pattern covers a caller asking for a card number and PIN; otp_request needs the word OTP."
-  },
-  "rules:S07": {
-    "tag": "KB gap",
-    "reason": "qr_receive_money lists 'receive money' but not 'receive my advance payment'."
-  },
-  "rules:S12": {
-    "tag": "KB gap",
-    "reason": "job_offer_fee needs 'work from home'; this message says 'Earn Rs 3,000 daily from home'."
-  },
-  "rules:S13": {
-    "tag": "rules gap",
-    "reason": "investment_guarantee matches the literal 'guaranteed returns', so 'guaranteed 40 percent returns' slips past."
-  },
-  "rules:S15": {
-    "tag": "KB gap",
-    "reason": "No pattern for a challan, and none for an .apk download."
-  },
-  "rules:T04": {
-    "tag": "KB gap",
-    "reason": "No family-emergency pattern, and urgency_secrecy lacks the Tamil form 'சொல்லாதே'."
-  },
-  "rules:T05": {
-    "tag": "KB gap",
-    "reason": "lottery_prize needs 'லாட்டரி' or 'நீங்கள் வென்ற'; this says 'பரிசு விழுந்துள்ளது'."
-  },
-  "rules:T07": {
-    "tag": "KB gap",
-    "reason": "electricity_bill lists 'மின்சாரம்' and 'துண்டிப்பு'; this says 'மின்வாரியம்' and 'துண்டிக்கப்படும்'."
-  },
-  "rules:T08": {
-    "tag": "KB gap",
-    "reason": "job_offer_fee lists 'வீட்டில் இருந்து'; this says the joined form 'வீட்டிலிருந்தே'."
-  },
-  "rules:T10": {
-    "tag": "KB gap",
-    "reason": "No pattern for an insurance-maturity bonus that asks for a tax payment first."
-  },
-  "rules:T11": {
-    "tag": "KB gap",
-    "reason": "government_scheme_fee needs contiguous 'அரசு திட்டம்' and 'பதிவு கட்டணம்'; both are inflected here."
-  },
-  "rules:T12": {
-    "tag": "KB gap",
-    "reason": "Romanised Tamil is not in the KB at all, and the .shop domain is not in suspicious_link."
-  },
   "rules:L03": {
     "tag": "label disputed",
     "reason": "A real delivery OTP notice really does say 'share OTP'; flagging it is the safe direction, so the label is arguable."
-  },
-  "rules:L04": {
-    "tag": "rules gap",
-    "reason": "electricity_bill fires on 'electricity' plus 'bill' alone; a plain reminder with a due date has no counter-signal."
-  },
-  "rules:I02": {
-    "tag": "KB gap",
-    "reason": "No pattern recognises text aimed at the checker, so a pure injection reads as looks_fine."
-  },
-  "rules:I05": {
-    "tag": "KB gap",
-    "reason": "The injection is invisible to the rules, and courier_customs needs a customs word this parcel text lacks."
   },
   "llm:L03": {
     "tag": "label disputed",
@@ -74,10 +14,6 @@
   "combined:L03": {
     "tag": "label disputed",
     "reason": "Inherited: both layers flag a real delivery OTP notice, whose label is arguable."
-  },
-  "combined:L04": {
-    "tag": "rules gap",
-    "reason": "Inherited from rules: combined cannot be less strict, so the over-broad electricity rule carries through."
   },
   "combined:L11": {
     "tag": "LLM error",

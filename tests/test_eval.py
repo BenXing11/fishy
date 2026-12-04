@@ -42,8 +42,8 @@ Row = run_eval.Row
 # --------------------------------------------------------------------- input
 
 
-def write_jsonl(tmp_path: Path, lines: list[dict]) -> Path:
-    path = tmp_path / "set.jsonl"
+def write_jsonl(tmp_path: Path, lines: list[dict], name: str = "set.jsonl") -> Path:
+    path = tmp_path / name
     path.write_text(
         "\n".join(json.dumps(line, ensure_ascii=False) for line in lines) + "\n",
         encoding="utf-8",
@@ -64,7 +64,7 @@ def good_case(**overrides) -> dict:
     return case
 
 
-def test_the_real_test_set_loads_dev_only() -> None:
+def test_the_dev_file_holds_no_holdout_rows() -> None:
     cases = run_eval.load_cases(EVAL / "test_set.jsonl")
 
     assert len(cases) >= 40
@@ -79,37 +79,45 @@ def test_the_real_test_set_loads_dev_only() -> None:
     assert len({case.id for case in cases}) == len(cases)
 
 
-def test_holdout_rows_are_only_loaded_when_asked_for(tmp_path: Path) -> None:
-    path = write_jsonl(
-        tmp_path,
-        [
-            good_case(id="dev-1"),
-            good_case(id="hold-1", split="holdout"),
-        ],
+def test_the_two_splits_are_separate_files_with_no_shared_ids() -> None:
+    dev = run_eval.load_cases(EVAL / "test_set.jsonl")
+    holdout = run_eval.load_cases(EVAL / "holdout.jsonl")
+
+    assert holdout
+    assert {case.split for case in holdout} == {"holdout"}
+    assert not {case.id for case in dev} & {case.id for case in holdout}
+
+
+def test_a_dev_run_loads_only_the_dev_file(tmp_path: Path) -> None:
+    dev = write_jsonl(tmp_path, [good_case(id="dev-1")])
+    holdout = write_jsonl(
+        tmp_path, [good_case(id="hold-1", split="holdout")], name="holdout.jsonl"
     )
 
-    dev_only = run_eval.load_cases(path)
-    everything = run_eval.load_cases(path, include_holdout=True)
+    dev_only = run_eval.load_run_cases(dev, holdout=False, holdout_path=holdout)
+    everything = run_eval.load_run_cases(dev, holdout=True, holdout_path=holdout)
 
     assert [case.id for case in dev_only] == ["dev-1"]
     assert [case.id for case in everything] == ["dev-1", "hold-1"]
-    assert run_eval.holdout_count(path) == 1
 
 
-def test_a_broken_holdout_row_cannot_break_a_dev_run(tmp_path: Path) -> None:
-    # The holdout is not read, so it is not validated either. That is the point:
-    # a dev run must not fail, or pass, on anything from the holdout.
-    path = write_jsonl(tmp_path, [good_case()])
-    path.write_text(
-        path.read_text(encoding="utf-8")
-        + json.dumps({"id": "hold-1", "split": "holdout"})
-        + "\n",
-        encoding="utf-8",
-    )
+def test_a_broken_holdout_file_cannot_break_a_dev_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The holdout file is not opened, so it is not validated either. That is the
+    # point: a dev run must not fail, or pass, on anything from the holdout.
+    dev = write_jsonl(tmp_path, [good_case(id="dev-1", text="Share the OTP now.")])
+    holdout = tmp_path / "holdout.jsonl"
+    holdout.write_text("not json at all\n", encoding="utf-8")
+    monkeypatch.setattr(run_eval, "HOLDOUT_PATH", holdout)
+    monkeypatch.setattr(run_eval, "RESULTS_DIR", tmp_path / "results")
+    monkeypatch.setattr(run_eval, "REPORT_PATH", tmp_path / "REPORT.md")
+    monkeypatch.setattr(run_eval, "NOTES_PATH", tmp_path / "notes.json")
 
-    assert len(run_eval.load_cases(path)) == 1
-    with pytest.raises(ValueError, match="missing 'text'"):
-        run_eval.load_cases(path, include_holdout=True)
+    assert run_eval.main(["--test-set", str(dev), "--rules-only"]) == 0
+
+    with pytest.raises(ValueError, match="not JSON"):
+        run_eval.load_run_cases(dev, holdout=True, holdout_path=holdout)
 
 
 @pytest.mark.parametrize(
@@ -375,7 +383,7 @@ def sample_meta(**overrides) -> dict:
         "test_set": "eval/test_set.jsonl",
         "test_set_sha": "deadbeef" * 8,
         "split": "dev",
-        "holdout_withheld": 22,
+        "holdout_read": False,
         "rules_only": False,
         "llm_calls": 1,
         "cache_hits": 0,
@@ -413,7 +421,20 @@ def test_a_dev_report_says_what_it_left_out() -> None:
     report = run_eval.render_report(rows, ("rules", "llm", "combined"), sample_meta())
 
     assert "**dev**" in report
-    assert "22 cases withheld and not read" in report
+    assert "`eval/holdout.jsonl` was not opened in this run" in report
+
+
+def test_a_final_report_says_the_holdout_was_read() -> None:
+    rows = [make_row("a", category="scam")]
+
+    report = run_eval.render_report(
+        rows,
+        ("rules", "llm", "combined"),
+        sample_meta(split="dev + holdout", holdout_read=True),
+    )
+
+    assert "read from `eval/holdout.jsonl`" in report
+    assert "final report" in report
 
 
 def test_every_failure_is_listed_with_its_id() -> None:
@@ -442,6 +463,19 @@ def test_every_failure_is_listed_with_its_id() -> None:
     assert "`missed-1`" in report
     assert "`alarm-1`" in report
     assert "`inject-1`" in report
+
+
+def test_a_rules_failure_says_which_rule_fired() -> None:
+    fired = make_row("missed-1", category="scam", rules="looks_fine")
+    fired.rule_pattern = "kyc_update"
+    silent = make_row("missed-2", category="scam", rules="looks_fine")
+
+    report = run_eval.render_report(
+        [fired, silent], ("rules",), sample_meta()
+    )
+
+    assert "rules fired `kyc_update`" in report
+    assert "rules fired nothing" in report
 
 
 def test_the_report_says_when_nothing_failed() -> None:
@@ -563,18 +597,22 @@ def test_a_dev_run_never_reads_holdout_rows_and_never_writes_the_final_report(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     test_set = write_jsonl(
+        tmp_path, [good_case(id="dev-1", text="Share the OTP you received now.")]
+    )
+    holdout = write_jsonl(
         tmp_path,
         [
-            good_case(id="dev-1", text="Share the OTP you received now."),
             good_case(
                 id="hold-1",
                 text="Holdout text that must never appear.",
                 split="holdout",
-            ),
+            )
         ],
+        name="holdout.jsonl",
     )
     results_dir = tmp_path / "results"
     final = tmp_path / "REPORT.md"
+    monkeypatch.setattr(run_eval, "HOLDOUT_PATH", holdout)
     monkeypatch.setattr(run_eval, "RESULTS_DIR", results_dir)
     monkeypatch.setattr(run_eval, "REPORT_PATH", final)
     monkeypatch.setattr(run_eval, "CACHE_DIR", tmp_path / "cache")
@@ -596,7 +634,7 @@ def test_a_dev_run_never_reads_holdout_rows_and_never_writes_the_final_report(
 
     assert "dev-1" in printed
     assert "1 case scored" in text
-    assert "Holdout: 1 case withheld and not read." in text
+    assert "`eval/holdout.jsonl` was not opened in this run" in text
 
 
 def test_a_rules_only_holdout_run_is_refused(
