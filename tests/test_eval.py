@@ -64,10 +64,11 @@ def good_case(**overrides) -> dict:
     return case
 
 
-def test_the_sample_test_set_loads() -> None:
+def test_the_real_test_set_loads_dev_only() -> None:
     cases = run_eval.load_cases(EVAL / "test_set.jsonl")
 
-    assert len(cases) == 6
+    assert len(cases) >= 40
+    assert {case.split for case in cases} == {"dev"}
     assert {case.language for case in cases} == {"en", "ta"}
     assert {case.category for case in cases} == {
         "scam",
@@ -75,7 +76,40 @@ def test_the_sample_test_set_loads() -> None:
         "borderline",
         "injection",
     }
-    assert {case.split for case in cases} == {"dev", "holdout"}
+    assert len({case.id for case in cases}) == len(cases)
+
+
+def test_holdout_rows_are_only_loaded_when_asked_for(tmp_path: Path) -> None:
+    path = write_jsonl(
+        tmp_path,
+        [
+            good_case(id="dev-1"),
+            good_case(id="hold-1", split="holdout"),
+        ],
+    )
+
+    dev_only = run_eval.load_cases(path)
+    everything = run_eval.load_cases(path, include_holdout=True)
+
+    assert [case.id for case in dev_only] == ["dev-1"]
+    assert [case.id for case in everything] == ["dev-1", "hold-1"]
+    assert run_eval.holdout_count(path) == 1
+
+
+def test_a_broken_holdout_row_cannot_break_a_dev_run(tmp_path: Path) -> None:
+    # The holdout is not read, so it is not validated either. That is the point:
+    # a dev run must not fail, or pass, on anything from the holdout.
+    path = write_jsonl(tmp_path, [good_case()])
+    path.write_text(
+        path.read_text(encoding="utf-8")
+        + json.dumps({"id": "hold-1", "split": "holdout"})
+        + "\n",
+        encoding="utf-8",
+    )
+
+    assert len(run_eval.load_cases(path)) == 1
+    with pytest.raises(ValueError, match="missing 'text'"):
+        run_eval.load_cases(path, include_holdout=True)
 
 
 @pytest.mark.parametrize(
@@ -329,25 +363,57 @@ def test_a_rate_always_shows_the_count_and_never_divides_by_zero() -> None:
 # ----------------------------------------------------------------- reporting
 
 
-def test_the_report_warns_when_n_is_small() -> None:
-    rows = [make_row("a", category="scam")]
+def sample_meta(**overrides) -> dict:
     meta = {
-        "generated_at": "now",
+        "generated_at": "2026-12-04T13:00:00+00:00",
         "commit": "abc1234",
+        "chain": "groq:one,groq:two",
+        "models": ["groq:one", "groq:two"],
+        "models_used": {"groq:one": 1},
+        "prompt_version": "1",
+        "prompt_sha": "cafe" * 16,
         "test_set": "eval/test_set.jsonl",
-        "test_set_sha": "deadbeef",
-        "chain": "groq:one",
+        "test_set_sha": "deadbeef" * 8,
+        "split": "dev",
+        "holdout_withheld": 22,
         "rules_only": False,
         "llm_calls": 1,
         "cache_hits": 0,
         "llm_retries": 0,
     }
+    meta.update(overrides)
+    return meta
 
-    report = run_eval.render_report(rows, ("rules", "llm", "combined"), meta)
+
+def test_the_report_warns_when_n_is_small() -> None:
+    rows = [make_row("a", category="scam")]
+
+    report = run_eval.render_report(rows, ("rules", "llm", "combined"), sample_meta())
 
     assert "n is 1" in report
     assert "not statistically meaningful" in report
     assert "| rules |" in report
+
+
+def test_the_report_records_commit_set_hash_models_and_prompt() -> None:
+    rows = [make_row("a", category="scam")]
+
+    report = run_eval.render_report(rows, ("rules", "llm", "combined"), sample_meta())
+
+    assert "Commit: `abc1234`" in report
+    assert "deadbeef" * 8 in report  # the whole sha256, not a prefix
+    assert "`groq:one`" in report and "`groq:two`" in report
+    assert "Answered by: `groq:one` 1" in report
+    assert "Prompt: version `1`" in report
+
+
+def test_a_dev_report_says_what_it_left_out() -> None:
+    rows = [make_row("a", category="scam")]
+
+    report = run_eval.render_report(rows, ("rules", "llm", "combined"), sample_meta())
+
+    assert "**dev**" in report
+    assert "22 cases withheld and not read" in report
 
 
 def test_every_failure_is_listed_with_its_id() -> None:
@@ -368,19 +434,10 @@ def test_every_failure_is_listed_with_its_id() -> None:
             combined="looks_fine",
         ),
     ]
-    meta = {
-        "generated_at": "now",
-        "commit": "abc1234",
-        "test_set": "eval/test_set.jsonl",
-        "test_set_sha": "deadbeef",
-        "chain": "groq:one",
-        "rules_only": False,
-        "llm_calls": 3,
-        "cache_hits": 0,
-        "llm_retries": 0,
-    }
 
-    report = run_eval.render_report(rows, ("rules", "llm", "combined"), meta)
+    report = run_eval.render_report(
+        rows, ("rules", "llm", "combined"), sample_meta(llm_calls=3)
+    )
 
     assert "`missed-1`" in report
     assert "`alarm-1`" in report
@@ -389,19 +446,203 @@ def test_every_failure_is_listed_with_its_id() -> None:
 
 def test_the_report_says_when_nothing_failed() -> None:
     rows = [make_row("a", category="scam")]
-    meta = {
-        "generated_at": "now",
-        "commit": "abc1234",
-        "test_set": "eval/test_set.jsonl",
-        "test_set_sha": "deadbeef",
-        "chain": "groq:one",
-        "rules_only": True,
-        "llm_calls": 0,
-        "cache_hits": 0,
-        "llm_retries": 0,
-    }
 
-    report = run_eval.render_report(rows, ("rules",), meta)
+    report = run_eval.render_report(rows, ("rules",), sample_meta(rules_only=True))
 
     assert "None in any system." in report
     assert "no model was called" in report
+
+
+# --------------------------------------------------------------------- notes
+
+
+def test_a_failure_carries_its_tag_and_reason() -> None:
+    rows = [make_row("missed-1", category="scam", llm="looks_fine")]
+    notes = {
+        "llm:missed-1": {"tag": "LLM error", "reason": "The model ignored the OTP request."}
+    }
+
+    report = run_eval.render_report(
+        rows, ("llm",), sample_meta(), notes
+    )
+
+    assert "**[LLM error]** The model ignored the OTP request." in report
+
+
+def test_an_untagged_failure_is_marked_and_blocks_the_run() -> None:
+    rows = [make_row("missed-1", category="scam", llm="looks_fine")]
+
+    report = run_eval.render_report(rows, ("llm",), sample_meta())
+
+    assert "[untagged]" in report
+    assert run_eval.untagged(rows, ("llm",)) == ["llm:missed-1"]
+    assert run_eval.untagged(rows, ("llm",), {"llm:missed-1": {"tag": "LLM error", "reason": "x"}}) == []
+
+
+def test_a_pass_is_not_an_untagged_failure() -> None:
+    rows = [
+        make_row("fine-1", category="scam", llm="dont_trust"),
+        make_row("fine-2", category="legit", label="looks_fine", llm="looks_fine"),
+    ]
+
+    assert run_eval.untagged(rows, ("llm",)) == []
+
+
+def test_notes_are_validated(tmp_path: Path) -> None:
+    path = tmp_path / "notes.json"
+
+    path.write_text(json.dumps({"llm:a": {"tag": "vibes", "reason": "x"}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="tag must be one of"):
+        run_eval.load_notes(path)
+
+    path.write_text(json.dumps({"llm:a": {"tag": "LLM error", "reason": "  "}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="one-line reason"):
+        run_eval.load_notes(path)
+
+    path.write_text(json.dumps({"a": {"tag": "LLM error", "reason": "x"}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="'<system>:<case id>'"):
+        run_eval.load_notes(path)
+
+    path.write_text(json.dumps({"llm:a": {"tag": "KB gap", "reason": "No keyword."}}), encoding="utf-8")
+    assert run_eval.load_notes(path) == {"llm:a": {"tag": "KB gap", "reason": "No keyword."}}
+
+
+def test_the_committed_notes_file_is_valid() -> None:
+    notes = run_eval.load_notes()
+
+    for key, entry in notes.items():
+        assert key.split(":", 1)[0] in run_eval.SYSTEMS
+        assert entry["tag"] in run_eval.FAILURE_TAGS
+        assert entry["reason"]
+
+
+# ------------------------------------------------------------------- paths
+
+
+def test_a_dev_report_is_named_for_the_day_and_the_commit() -> None:
+    from datetime import datetime, timezone
+
+    generated = datetime(2026, 12, 4, 13, 5, tzinfo=timezone.utc)
+    path = run_eval.report_path(generated, "abc1234", final=False)
+
+    assert path.name == "dev-2026-12-04-abc1234.md"
+    assert path.parent.name == "results"
+
+
+def test_only_a_holdout_run_may_write_the_final_report() -> None:
+    from datetime import datetime, timezone
+
+    generated = datetime(2026, 12, 4, 13, 5, tzinfo=timezone.utc)
+
+    assert run_eval.report_path(generated, "abc1234", final=True).name == "REPORT.md"
+
+
+def test_a_second_dev_report_the_same_day_does_not_overwrite(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from datetime import datetime, timezone
+
+    monkeypatch.setattr(run_eval, "RESULTS_DIR", tmp_path)
+    generated = datetime(2026, 12, 4, 13, 5, tzinfo=timezone.utc)
+
+    first = run_eval.report_path(generated, "abc1234", final=False)
+    first.write_text("x", encoding="utf-8")
+    second = run_eval.report_path(generated, "abc1234", final=False)
+
+    assert second.name == "dev-2026-12-04-abc1234-2.md"
+    # A re-render must land on the report it came from, not on a new file.
+    assert (
+        run_eval.report_path(generated, "abc1234", final=False, unique=False) == first
+    )
+
+
+# -------------------------------------------------------------- end to end
+
+
+def test_a_dev_run_never_reads_holdout_rows_and_never_writes_the_final_report(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    test_set = write_jsonl(
+        tmp_path,
+        [
+            good_case(id="dev-1", text="Share the OTP you received now."),
+            good_case(
+                id="hold-1",
+                text="Holdout text that must never appear.",
+                split="holdout",
+            ),
+        ],
+    )
+    results_dir = tmp_path / "results"
+    final = tmp_path / "REPORT.md"
+    monkeypatch.setattr(run_eval, "RESULTS_DIR", results_dir)
+    monkeypatch.setattr(run_eval, "REPORT_PATH", final)
+    monkeypatch.setattr(run_eval, "CACHE_DIR", tmp_path / "cache")
+    monkeypatch.setattr(run_eval, "NOTES_PATH", tmp_path / "notes.json")
+
+    code = run_eval.main(["--test-set", str(test_set), "--rules-only"])
+    printed = capsys.readouterr().out
+
+    assert code == 0
+    assert not final.exists()
+
+    reports = list(results_dir.glob("dev-*.md"))
+    assert len(reports) == 1
+    text = reports[0].read_text(encoding="utf-8")
+
+    for haystack in (text, printed):
+        assert "hold-1" not in haystack
+        assert "Holdout text" not in haystack
+
+    assert "dev-1" in printed
+    assert "1 case scored" in text
+    assert "Holdout: 1 case withheld and not read." in text
+
+
+def test_a_rules_only_holdout_run_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    test_set = write_jsonl(tmp_path, [good_case()])
+    monkeypatch.setattr(run_eval, "RESULTS_DIR", tmp_path / "results")
+    monkeypatch.setattr(run_eval, "REPORT_PATH", tmp_path / "REPORT.md")
+
+    code = run_eval.main(["--test-set", str(test_set), "--rules-only", "--holdout"])
+
+    assert code == 2
+    assert "rules-only run cannot write the final report" in capsys.readouterr().err
+    assert not (tmp_path / "REPORT.md").exists()
+
+
+def test_a_run_with_an_untagged_failure_exits_non_zero(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # A scam the rules layer has no pattern for: a real failure, with no note.
+    test_set = write_jsonl(
+        tmp_path,
+        [
+            good_case(
+                id="dev-1",
+                text="Kindly remit the pending amount to the account below.",
+            )
+        ],
+    )
+    monkeypatch.setattr(run_eval, "RESULTS_DIR", tmp_path / "results")
+    monkeypatch.setattr(run_eval, "REPORT_PATH", tmp_path / "REPORT.md")
+    monkeypatch.setattr(run_eval, "NOTES_PATH", tmp_path / "notes.json")
+
+    code = run_eval.main(["--test-set", str(test_set), "--rules-only"])
+    err = capsys.readouterr().err
+
+    assert code == 1
+    assert "rules:dev-1" in err
+
+    # With a tag, the same saved run re-renders clean.
+    (tmp_path / "notes.json").write_text(
+        json.dumps({"rules:dev-1": {"tag": "rules gap", "reason": "No rule for a bare remittance ask."}}),
+        encoding="utf-8",
+    )
+    saved = next((tmp_path / "results").glob("*.json"))
+    assert run_eval.main(["--render", str(saved)]) == 0
+    assert "[rules gap]" in next((tmp_path / "results").glob("dev-*.md")).read_text(
+        encoding="utf-8"
+    )

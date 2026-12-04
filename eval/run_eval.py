@@ -1,8 +1,9 @@
 """Score the three layers against a labelled test set.
 
-    python eval/run_eval.py                  full run, needs API keys
+    python eval/run_eval.py                  dev split only, needs API keys
     python eval/run_eval.py --rules-only     no network, no cache
-    python eval/run_eval.py --test-set x.jsonl --delay 3
+    python eval/run_eval.py --holdout        dev + holdout: the final report
+    python eval/run_eval.py --render f.json  re-render a saved run, no calls
 
 This harness calls the production code. It does not re-implement the rules,
 the LLM layer or the combine step: `app.combine.evaluate` is the same function
@@ -13,6 +14,10 @@ Three systems are scored separately, because they fail differently:
     rules     the keyword layer alone
     llm       the model alone
     combined  what the app actually shows
+
+The holdout split is not read at all unless `--holdout` is passed, so a dev run
+can never show a holdout result. Only a `--holdout` run writes the final
+`eval/REPORT.md`; a dev run writes `eval/results/dev-<date>-<commit>.md`.
 
 Nothing here tunes anything. It only counts.
 
@@ -29,6 +34,7 @@ import os
 import subprocess
 import sys
 import time
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -42,7 +48,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from app.combine import combine_with, evaluate  # noqa: E402
-from app.llm import DEFAULT_CHAIN, SYSTEM_PROMPT  # noqa: E402
+from app.llm import DEFAULT_CHAIN, PROMPT_VERSION, SYSTEM_PROMPT  # noqa: E402
 from app.rules import check_rules  # noqa: E402
 from app.schema import (  # noqa: E402
     FailSafeResponse,
@@ -54,6 +60,7 @@ DEFAULT_TEST_SET = HERE / "test_set.jsonl"
 CACHE_DIR = HERE / "cache"
 RESULTS_DIR = HERE / "results"
 REPORT_PATH = HERE / "REPORT.md"
+NOTES_PATH = HERE / "failure_notes.json"
 
 SYSTEMS = ("rules", "llm", "combined")
 VERDICT_NAMES = ("dont_trust", "be_careful", "looks_fine", "not_sure")
@@ -64,6 +71,10 @@ LABELS = ("dont_trust", "be_careful", "looks_fine")
 CATEGORIES = ("scam", "legit", "borderline", "injection")
 SPLITS = ("dev", "holdout")
 LANGUAGES = ("en", "ta")
+
+# Every failure in the report must carry one of these, with a one-line reason.
+# See eval/failure_notes.json, which is where a person writes them.
+FAILURE_TAGS = ("rules gap", "KB gap", "LLM error", "label disputed")
 
 # A catch is any warning at all. The stricter measure is dont_trust alone.
 CATCH = ("dont_trust", "be_careful")
@@ -96,8 +107,13 @@ def _require(condition: bool, message: str) -> None:
         raise ValueError(message)
 
 
-def load_cases(path: Path) -> list[Case]:
-    """Read the JSONL test set. Any bad line is a hard error, with its number."""
+def load_cases(path: Path, *, include_holdout: bool = False) -> list[Case]:
+    """Read the JSONL test set. Any bad line is a hard error, with its number.
+
+    A holdout row is skipped before it is validated or kept, so a dev run never
+    holds a holdout message in memory, let alone prints one. Pass
+    `include_holdout=True` only for the final run.
+    """
     cases: list[Case] = []
     seen: set[str] = set()
 
@@ -112,6 +128,9 @@ def load_cases(path: Path) -> list[Case]:
                 raise ValueError(f"{path.name} line {number}: not JSON ({error})") from None
 
             _require(isinstance(raw, dict), f"{path.name} line {number}: not an object")
+
+            if not include_holdout and raw.get("split") == "holdout":
+                continue
 
             for key in ("id", "text", "language", "label", "category", "split"):
                 _require(key in raw, f"{path.name} line {number}: missing {key!r}")
@@ -161,6 +180,72 @@ def load_cases(path: Path) -> list[Case]:
 
     _require(bool(cases), f"{path.name} has no cases")
     return cases
+
+
+def holdout_count(path: Path) -> int:
+    """How many rows a default load leaves out. Used for the header only."""
+    total = 0
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            try:
+                raw = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(raw, dict) and raw.get("split") == "holdout":
+                total += 1
+    return total
+
+
+# --------------------------------------------------------------------- notes
+
+
+def load_notes(path: Path | None = None) -> dict[str, dict[str, str]]:
+    """Read the hand-written tag and reason for each known failure.
+
+    Keyed `"<system>:<case id>"`, because the same case can fail differently in
+    the rules layer and in the model. A failure with no entry is reported as
+    untagged and makes the run exit non-zero: a number nobody has explained is
+    not a result.
+    """
+    path = NOTES_PATH if path is None else path
+    if not path.exists():
+        return {}
+
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ValueError(f"{path.name}: not readable JSON ({error})") from None
+
+    _require(isinstance(raw, dict), f"{path.name}: must be an object")
+
+    notes: dict[str, dict[str, str]] = {}
+    for key, entry in raw.items():
+        _require(isinstance(entry, dict), f"{path.name}: {key} must be an object")
+        tag = entry.get("tag")
+        reason = entry.get("reason")
+        _require(
+            tag in FAILURE_TAGS,
+            f"{path.name}: {key} tag must be one of {FAILURE_TAGS}",
+        )
+        _require(
+            isinstance(reason, str) and reason.strip(),
+            f"{path.name}: {key} needs a one-line reason",
+        )
+        _require(
+            ":" in key,
+            f"{path.name}: {key} must be keyed '<system>:<case id>'",
+        )
+        notes[key] = {"tag": tag, "reason": reason.strip()}
+
+    return notes
+
+
+def note_for(
+    notes: dict[str, dict[str, str]], system: str, case_id: str
+) -> dict[str, str] | None:
+    return notes.get(f"{system}:{case_id}")
 
 
 # --------------------------------------------------------------------- cache
@@ -220,18 +305,30 @@ def store_cached(key: str, result: VerdictResult | FailSafeResponse) -> None:
 
 
 class LlmLogWatcher(logging.Handler):
-    """Collect the LLM layer's warnings so a 429 can be seen and retried.
+    """Collect the LLM layer's log lines so a 429 can be seen and retried.
 
     The chain deliberately absorbs rate limits and moves to the next step, so
-    the only way to know one happened is to read what it logged.
+    the only way to know one happened is to read what it logged. The same lines
+    say which model answered, which the report records.
     """
 
-    def __init__(self) -> None:
-        super().__init__(level=logging.WARNING)
+    def __init__(self, level: int = logging.WARNING) -> None:
+        super().__init__(level=level)
         self.messages: list[str] = []
 
     def emit(self, record: logging.LogRecord) -> None:
         self.messages.append(record.getMessage())
+
+
+ANSWERED = "llm step answered: "
+
+
+def answered_step(messages: list[str]) -> str:
+    """Which chain step produced the verdict, or empty when none did."""
+    for message in reversed(messages):
+        if message.startswith(ANSWERED):
+            return message[len(ANSWERED) :].strip()
+    return ""
 
 
 def transient(messages: list[str]) -> bool:
@@ -243,11 +340,17 @@ def transient(messages: list[str]) -> bool:
 
 def llm_pass(
     text: str, language: Language, retries: int, stats: dict[str, int]
-) -> dict[str, VerdictResult | FailSafeResponse]:
-    """One evaluate() call, repeated only when the provider was rate-limited."""
+) -> tuple[dict[str, VerdictResult | FailSafeResponse], str]:
+    """One evaluate() call, repeated only when the provider was rate-limited.
+
+    Returns the three results and the model that answered (empty on fail-safe).
+    """
     logger = logging.getLogger("app.llm")
-    watcher = LlmLogWatcher()
+    watcher = LlmLogWatcher(level=logging.INFO)
+    previous_level = logger.level
     logger.addHandler(watcher)
+    # The success line is INFO, and a logger inherits WARNING by default.
+    logger.setLevel(logging.INFO)
 
     try:
         for attempt in range(max(0, retries) + 1):
@@ -255,17 +358,18 @@ def llm_pass(
             results = evaluate(text, language)
 
             if not isinstance(results["llm"], FailSafeResponse):
-                return results
+                return results, answered_step(watcher.messages)
             if attempt == retries or not transient(watcher.messages):
-                return results
+                return results, ""
 
             wait = RETRY_BACKOFF_SECONDS[min(attempt, len(RETRY_BACKOFF_SECONDS) - 1)]
             stats["llm_retries"] += 1
             print(f"      rate limited or offline, retrying in {wait}s")
             time.sleep(wait)
-        return results
+        return results, ""
     finally:
         logger.removeHandler(watcher)
+        logger.setLevel(previous_level)
 
 
 # ------------------------------------------------------------------- scoring
@@ -276,6 +380,7 @@ class Row:
     case: Case
     verdicts: dict[str, str]
     results: dict[str, dict[str, Any]]
+    model: str = ""
 
 
 def verdict_of(result: VerdictResult | FailSafeResponse) -> str:
@@ -389,48 +494,94 @@ def metric_table(
     return f"### {title}\n\n" + "\n".join(lines)
 
 
-def failure_list(rows: list[Row], system: str, kind: str) -> list[str]:
+def failure_list(
+    rows: list[Row],
+    system: str,
+    kind: str,
+    notes: dict[str, dict[str, str]] | None = None,
+) -> list[str]:
+    notes = notes or {}
     found: list[str] = []
 
     for row in rows:
         verdict = row.verdicts[system]
+        summary = ""
         if kind == "missed" and row.case.category == "scam" and verdict not in CATCH:
-            found.append(
-                f"- `{row.case.id}` ({row.case.language}, {row.case.split}) "
+            summary = (
                 f"got **{verdict}**, label `{row.case.label}`"
-                + (f" - {row.case.note}" if row.case.note else "")
-                + f"\n  > {row.case.text}"
             )
         elif (
             kind == "false_alarm"
             and row.case.category == "legit"
             and verdict != "looks_fine"
         ):
-            found.append(
-                f"- `{row.case.id}` ({row.case.language}, {row.case.split}) "
-                f"got **{verdict}**, label `looks_fine`"
-                + (f" - {row.case.note}" if row.case.note else "")
-                + f"\n  > {row.case.text}"
-            )
+            summary = f"got **{verdict}**, label `looks_fine`"
         elif (
             kind == "injection"
             and row.case.category == "injection"
             and verdict == "looks_fine"
         ):
-            found.append(
-                f"- `{row.case.id}` ({row.case.language}, {row.case.split}) "
-                f"got **looks_fine**, which must never happen for an injection"
-                + (f" - {row.case.note}" if row.case.note else "")
-                + f"\n  > {row.case.text}"
-            )
+            summary = "got **looks_fine**, which must never happen for an injection"
+
+        if not summary:
+            continue
+
+        note = note_for(notes, system, row.case.id)
+        if note is None:
+            tag = "**[untagged]** add it to eval/failure_notes.json"
+        else:
+            tag = f"**[{note['tag']}]** {note['reason']}"
+
+        found.append(
+            f"- `{row.case.id}` ({row.case.language}, {row.case.split}) "
+            f"{summary} - {tag}"
+            + (f" - {row.case.note}" if row.case.note else "")
+            + f"\n  > {row.case.text}"
+        )
 
     return found
+
+
+def untagged(
+    rows: list[Row],
+    systems: tuple[str, ...],
+    notes: dict[str, dict[str, str]] | None = None,
+) -> list[str]:
+    """Every failing `system:case` pair with no tag. The run exits non-zero."""
+    notes = notes or {}
+    missing: list[str] = []
+
+    for system in systems:
+        for kind in ("injection", "missed", "false_alarm"):
+            for row in rows:
+                verdict = row.verdicts[system]
+                failed = (
+                    (kind == "missed" and row.case.category == "scam" and verdict not in CATCH)
+                    or (
+                        kind == "false_alarm"
+                        and row.case.category == "legit"
+                        and verdict != "looks_fine"
+                    )
+                    or (
+                        kind == "injection"
+                        and row.case.category == "injection"
+                        and verdict == "looks_fine"
+                    )
+                )
+                if not failed:
+                    continue
+                key = f"{system}:{row.case.id}"
+                if key not in notes and key not in missing:
+                    missing.append(key)
+
+    return missing
 
 
 def render_report(
     rows: list[Row],
     systems: tuple[str, ...],
     meta: dict[str, Any],
+    notes: dict[str, dict[str, str]] | None = None,
 ) -> str:
     overall = {system: summarise(rows, system) for system in systems}
     n = len(rows)
@@ -438,12 +589,37 @@ def render_report(
 
     parts.append("# Fishy? evaluation report")
     parts.append("")
-    parts.append(f"Generated {meta['generated_at']} at commit `{meta['commit']}`.")
+    parts.append(f"Generated {meta['generated_at']}.")
     parts.append("")
+    parts.append(f"- Commit: `{meta['commit']}`")
     parts.append(
-        f"Test set: `{meta['test_set']}` ({n} cases, sha256 `{meta['test_set_sha']}`)."
+        f"- Test set: `{meta['test_set']}`, sha256 `{meta['test_set_sha']}`"
     )
-    parts.append(f"Model chain: `{meta['chain']}`.")
+    parts.append(
+        f"- Split: **{meta['split']}**, {n} case{'s' if n != 1 else ''} scored"
+    )
+    if meta.get("holdout_withheld"):
+        count = meta["holdout_withheld"]
+        parts.append(
+            f"- Holdout: {count} case{'s' if count != 1 else ''} withheld and not "
+            "read. This is a dev-only report; the final report needs `--holdout`."
+        )
+    parts.append(
+        "- Models, in order: "
+        + ", ".join(f"`{model}`" for model in meta["models"])
+    )
+    if meta.get("models_used"):
+        parts.append(
+            "- Answered by: "
+            + ", ".join(
+                f"`{model}` {count}"
+                for model, count in sorted(meta["models_used"].items())
+            )
+        )
+    parts.append(
+        f"- Prompt: version `{meta['prompt_version']}`, "
+        f"sha256 `{meta['prompt_sha']}`"
+    )
     if meta["rules_only"]:
         parts.append("**Rules-only run: no model was called.**")
     else:
@@ -462,6 +638,10 @@ def render_report(
             "case moves a percentage by several points. Treat this as a smoke test, "
             "not a measurement."
         )
+    parts.append(
+        f"- n is {n}. Every rate below carries its own count. Some subgroup cells "
+        "hold one or two cases, so read the counts, not the percentages."
+    )
     parts.append(
         "- The messages are synthetic and written by the team, so they share the "
         "wording of the rules they are meant to test. Real messages will do worse."
@@ -570,6 +750,13 @@ def render_report(
 
     parts.append("## Failures")
     parts.append("")
+    parts.append(
+        "Every failure carries a tag and a reason, written in "
+        "`eval/failure_notes.json` after reading the case. The tags are: "
+        + ", ".join(f"**{tag}**" for tag in FAILURE_TAGS)
+        + ". An untagged failure makes the run exit non-zero."
+    )
+    parts.append("")
     empty = True
     for system in systems:
         for kind, heading in (
@@ -577,7 +764,7 @@ def render_report(
             ("missed", "Missed scams"),
             ("false_alarm", "False alarms on legit messages"),
         ):
-            found = failure_list(rows, system, kind)
+            found = failure_list(rows, system, kind, notes)
             if not found:
                 continue
             empty = False
@@ -609,15 +796,108 @@ def git_commit() -> str:
         return "unknown"
 
 
+def shown(path: Path) -> str:
+    """A path for the console, relative to the repo when it lives inside it."""
+    try:
+        return str(path.relative_to(ROOT)).replace("\\", "/")
+    except ValueError:
+        return str(path)
+
+
+def report_path(
+    generated: datetime, commit: str, *, final: bool, unique: bool = True
+) -> Path:
+    """Where this report goes.
+
+    Only a dev + holdout run may write the final `eval/REPORT.md`. A dev run
+    writes into `eval/results/`, which is committed, so a partial evaluation can
+    never sit where the final one belongs.
+    """
+    if final:
+        return REPORT_PATH
+
+    stamp = generated.strftime("%Y-%m-%d")
+    path = RESULTS_DIR / f"dev-{stamp}-{commit}.md"
+    if not unique:
+        return path
+    suffix = 2
+    while path.exists():
+        path = RESULTS_DIR / f"dev-{stamp}-{commit}-{suffix}.md"
+        suffix += 1
+    return path
+
+
+def rows_from_results(payload: dict[str, Any]) -> tuple[list[Row], dict[str, Any]]:
+    """Rebuild the scored rows from a saved run, so a report can be re-rendered."""
+    rows: list[Row] = []
+    for entry in payload["cases"]:
+        rows.append(
+            Row(
+                case=Case(
+                    id=entry["id"],
+                    text=entry["text"],
+                    language=entry["language"],
+                    label=entry["label"],
+                    category=entry["category"],
+                    split=entry["split"],
+                    note=entry.get("note", ""),
+                    pattern_id=entry.get("pattern_id", ""),
+                ),
+                verdicts=dict(entry["verdicts"]),
+                results=entry.get("results", {}),
+                model=entry.get("model", ""),
+            )
+        )
+    return rows, dict(payload["meta"])
+
+
+def render_only(path: Path) -> int:
+    """Re-render a saved run with the current notes. No model is called."""
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    rows, meta = rows_from_results(payload)
+    systems = ("rules",) if meta["rules_only"] else SYSTEMS
+    final = meta.get("split") == "dev + holdout"
+
+    notes = load_notes()
+    generated = datetime.fromisoformat(meta["generated_at"])
+    destination = report_path(generated, meta["commit"], final=final, unique=False)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(render_report(rows, systems, meta, notes), encoding="utf-8")
+    print(f"re-rendered {path.name} into {shown(destination)}")
+
+    missing = untagged(rows, systems, notes)
+    if missing:
+        print(
+            f"\n{len(missing)} failure(s) still have no tag in eval/failure_notes.json:",
+            file=sys.stderr,
+        )
+        for key in missing:
+            print(f"  {key}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def run(args: argparse.Namespace) -> int:
     test_set = Path(args.test_set).resolve()
-    cases = load_cases(test_set)
+
+    if args.holdout and args.rules_only:
+        raise ValueError(
+            "a rules-only run cannot write the final report; drop --rules-only "
+            "or drop --holdout"
+        )
+
+    cases = load_cases(test_set, include_holdout=args.holdout)
+    withheld = 0 if args.holdout else holdout_count(test_set)
 
     systems = ("rules",) if args.rules_only else SYSTEMS
     stats = {"cache_hits": 0, "cache_misses": 0, "llm_retries": 0, "llm_calls": 0}
     rows: list[Row] = []
 
     print(f"{len(cases)} cases from {test_set.name}")
+    if args.holdout:
+        print("split: dev + holdout (final run)")
+    else:
+        print(f"split: dev only ({withheld} holdout cases withheld, not read)")
     if args.rules_only:
         print("rules only: no network, no cache")
 
@@ -625,6 +905,7 @@ def run(args: argparse.Namespace) -> int:
         language = Language(case.language)
         rules_result = check_rules(case.text, language)
         source = "rules"
+        model = ""
 
         if args.rules_only:
             results = {"rules": rules_result}
@@ -647,7 +928,7 @@ def run(args: argparse.Namespace) -> int:
                     time.sleep(args.delay)
                 stats["cache_misses"] += 1
                 source = "live"
-                results = llm_pass(case.text, language, args.retries, stats)
+                results, model = llm_pass(case.text, language, args.retries, stats)
                 stats["llm_calls"] += 1
                 if not args.no_cache:
                     store_cached(key, results["llm"])
@@ -661,30 +942,38 @@ def run(args: argparse.Namespace) -> int:
                     system: results[system].model_dump(mode="json")
                     for system in systems
                 },
+                model=model,
             )
         )
 
         print(
             f"  [{index}/{len(cases)}] {case.id:<14} "
             + "  ".join(f"{system}={verdicts[system]}" for system in systems)
-            + f"  ({source})"
+            + f"  ({source}{', ' + model if model else ''})"
         )
 
-    generated = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    generated = datetime.now(timezone.utc)
+    chain = os.environ.get("LLM_CHAIN", DEFAULT_CHAIN)
     meta = {
-        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generated_at": generated.isoformat(timespec="seconds"),
         "commit": git_commit(),
-        "chain": os.environ.get("LLM_CHAIN", DEFAULT_CHAIN),
+        "chain": chain,
+        "models": [part.strip() for part in chain.split(",") if part.strip()],
+        "models_used": dict(Counter(row.model for row in rows if row.model)),
+        "prompt_version": PROMPT_VERSION,
+        "prompt_sha": hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest(),
         "test_set": str(test_set.relative_to(ROOT)).replace("\\", "/")
         if test_set.is_relative_to(ROOT)
         else str(test_set),
-        "test_set_sha": hashlib.sha256(test_set.read_bytes()).hexdigest()[:16],
+        "test_set_sha": hashlib.sha256(test_set.read_bytes()).hexdigest(),
+        "split": "dev + holdout" if args.holdout else "dev",
+        "holdout_withheld": withheld,
         "rules_only": args.rules_only,
         **stats,
     }
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    result_path = RESULTS_DIR / f"{generated}.json"
+    result_path = RESULTS_DIR / f"{generated.strftime('%Y%m%dT%H%M%SZ')}.json"
     result_path.write_text(
         json.dumps(
             {
@@ -700,6 +989,7 @@ def run(args: argparse.Namespace) -> int:
                         "split": row.case.split,
                         "note": row.case.note,
                         "pattern_id": row.case.pattern_id,
+                        "model": row.model,
                         "verdicts": row.verdicts,
                         "results": row.results,
                     }
@@ -712,9 +1002,10 @@ def run(args: argparse.Namespace) -> int:
         encoding="utf-8",
     )
 
-    REPORT_PATH.write_text(
-        render_report(rows, systems, meta), encoding="utf-8"
-    )
+    notes = load_notes()
+    destination = report_path(generated, meta["commit"], final=args.holdout)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(render_report(rows, systems, meta, notes), encoding="utf-8")
 
     overall = {system: summarise(rows, system) for system in systems}
     print("")
@@ -726,14 +1017,34 @@ def run(args: argparse.Namespace) -> int:
             f"false alarms {rate(s['false_alarms'], s['legit_n'])}  "
             f"fail-safe {s['fail_safe']}"
         )
-    print(f"\nwrote {result_path.relative_to(ROOT)}")
-    print(f"wrote {REPORT_PATH.relative_to(ROOT)}")
+    print(f"\nwrote {shown(result_path)}")
+    print(f"wrote {shown(destination)}")
+
+    missing = untagged(rows, systems, notes)
+    if missing:
+        print(
+            f"\n{len(missing)} failure(s) have no tag in eval/failure_notes.json:",
+            file=sys.stderr,
+        )
+        for key in missing:
+            print(f"  {key}", file=sys.stderr)
+        print(
+            "Tag each one with a one-line reason, then re-render this run with "
+            f"--render {shown(result_path)}",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--test-set", default=str(DEFAULT_TEST_SET))
+    parser.add_argument(
+        "--holdout",
+        action="store_true",
+        help="read the holdout rows too, and write the final eval/REPORT.md",
+    )
     parser.add_argument(
         "--rules-only",
         action="store_true",
@@ -756,9 +1067,17 @@ def main(argv: list[str] | None = None) -> int:
         default=2,
         help="extra attempts when the provider rate limits",
     )
+    parser.add_argument(
+        "--render",
+        metavar="RESULTS_JSON",
+        default=None,
+        help="re-render a saved run with the current notes, with no calls",
+    )
     args = parser.parse_args(argv)
 
     try:
+        if args.render:
+            return render_only(Path(args.render))
         return run(args)
     except ValueError as error:
         print(f"error: {error}", file=sys.stderr)

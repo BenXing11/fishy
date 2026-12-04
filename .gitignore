@@ -5,4 +5,6 @@ __pycache__/
 .pytest_cache/
 eval/results/*
 !eval/results/.gitkeep
+# A dev report is committed: it is the honest record of what has been measured.
+!eval/results/dev-*.md
 eval/cache/

@@ -77,6 +77,10 @@ Rules for the words:
 - Never promise that something is safe, and never claim certainty.
 - If the message is empty or unreadable, use not_sure."""
 
+# Bumped by hand whenever SYSTEM_PROMPT changes meaning. The eval report prints
+# it next to the numbers, so a report can never be read against the wrong prompt.
+PROMPT_VERSION = "1"
+
 
 class BadResponse(Exception):
     """The provider answered, but not with a usable verdict."""
@@ -266,6 +270,7 @@ def check_llm(text: str, language: Language) -> VerdictResult | FailSafeResponse
         except (BadResponse, ValueError):
             logger.warning("llm step failed: %s reason=invalid_output", step)
             continue
+        logger.info("llm step answered: %s", step)
         return VerdictResult(
             verdict=payload.verdict,
             reason=payload.reason,
