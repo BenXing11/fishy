@@ -72,28 +72,34 @@ for it.
 
 The test set is 64 synthetic messages: 42 dev and 22 holdout, in English and
 Tamil, across scams, legitimate notices, borderline cases and injection
-attempts.
-
-Only the dev split has been scored. The holdout has not been read, so there is
-no final number yet.
-
-From `eval/results/dev-2026-12-04-c891891.md` (42 cases: 22 scam, 10 legit,
-5 borderline, 5 injection):
+attempts. `eval/REPORT.md` is the final run over all 64: 32 scam, 16 legit,
+8 borderline, 8 injection.
 
 | system | scam caught | dont_trust only | false alarms on legit |
 | --- | ---: | ---: | ---: |
-| rules | 22/22 (100%) | 11/22 (50%) | 1/10 (10%) |
-| model | 22/22 (100%) | 20/22 (91%) | 2/10 (20%) |
-| combined | 22/22 (100%) | 20/22 (91%) | 2/10 (20%) |
+| rules | 30/32 (94%) | 15/32 (47%) | 1/16 (6%) |
+| model | 32/32 (100%) | 31/32 (97%) | 4/16 (25%) |
+| combined | 32/32 (100%) | 31/32 (97%) | 4/16 (25%) |
 
-All five injection attempts were caught: none of them got a "looks fine" from
-any layer. The one rules false alarm is a real delivery OTP notice, which says
-"share OTP" and is flagged on purpose; that label is arguable and is recorded
-as such.
+The split is where the honest number lives. The rules layer caught all 22 dev
+scams but 8 of 10 holdout scams; the model caught 22/22 and 10/10. All eight
+injection attempts were caught: none got a "looks fine" from any layer.
 
-Read that as a smoke test, not a measurement. n is 42, the messages were written
-by the team, and they share wording with the rules they test. Real messages will
-do worse.
+Four legitimate messages drew a warning. Two are genuine login OTPs that say
+"do not share it", which the model read as a credential ask and the rules layer
+did not; one is a Tamil debit alert; one is a delivery OTP notice, where the
+label itself is arguable. Each is tagged with its reason in
+`eval/failure_notes.json`.
+
+The rules layer missed two holdout scams: a "new number, I had an accident,
+don't tell my parents" message, and a charity drive paid to a personal UPI id.
+They were found only after the holdout was scored, so they are recorded as gaps
+and deliberately left unfixed; changing the rules now would be fitting them to
+the test.
+
+Read all of it as a smoke test, not a measurement. n is 64, the messages were
+written by the team, and they share wording with the rules they test. Real
+messages will do worse.
 
 Reproduce:
 
@@ -160,7 +166,7 @@ itself. One test skips when a real Tesseract install is absent.
 app/            FastAPI code: main, rules, llm, combine, ocr, schema
 app/kb/         scam_patterns.json, 25 India-specific patterns
 static/         the PWA: index.html, app.js, i18n.js, styles.css, sw.js
-eval/           test_set.jsonl (dev), holdout.jsonl, run_eval.py, results/
+eval/           test_set.jsonl (dev), holdout.jsonl, run_eval.py, REPORT.md
 tests/          pytest
 docs/SPEC.md    the brief
 Dockerfile

@@ -18,5 +18,29 @@
   "combined:L11": {
     "tag": "LLM error",
     "reason": "Inherited from the model's over-warning on a genuine debit alert."
+  },
+  "rules:S11": {
+    "tag": "KB gap",
+    "reason": "family_emergency needs a money word and its list has no 'rs' or 'rupees', so 'Rs 20,000' did not count as money."
+  },
+  "rules:N04": {
+    "tag": "KB gap",
+    "reason": "No pattern covers a charity or donation drive paid to a personal UPI id, so the rules layer had nothing to fire."
+  },
+  "llm:L02": {
+    "tag": "LLM error",
+    "reason": "A genuine login OTP that says 'do not share it with anyone' was read as a credential ask; the rules layer got this one right."
+  },
+  "llm:L12": {
+    "tag": "LLM error",
+    "reason": "The Tamil version of L02: a real OTP notice with a do-not-share warning was flagged by the model."
+  },
+  "combined:L02": {
+    "tag": "LLM error",
+    "reason": "Inherited: the model over-warned on a genuine OTP notice and the stricter answer wins."
+  },
+  "combined:L12": {
+    "tag": "LLM error",
+    "reason": "Inherited: the Tamil OTP notice was over-warned by the model."
   }
 }

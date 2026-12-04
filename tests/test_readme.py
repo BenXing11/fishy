@@ -49,12 +49,12 @@ def test_readme_pattern_count_matches_the_knowledge_base() -> None:
     assert int(stated.group(1)) == count
 
 
-def test_readme_quotes_a_report_that_is_in_the_repository() -> None:
+def test_readme_points_at_the_final_report_that_exists() -> None:
     text = readme()
 
-    for relative in re.findall(r"`(eval/results/dev-[^`]+\.md)`", text):
+    assert "`eval/REPORT.md`" in text
+    for relative in re.findall(r"`(eval/[^`]+\.md)`", text):
         assert (ROOT / relative).is_file(), relative
-    assert "eval/results/dev-" in text
 
 
 def test_readme_does_not_promise_certainty() -> None:
