@@ -20,7 +20,9 @@ from app.schema import (
 )
 
 
-def combine(rules: VerdictResult, llm: VerdictResult) -> VerdictResult:
+def combine(
+    rules: VerdictResult, llm: VerdictResult
+) -> VerdictResult:
     """Return the stricter of the two verdicts, with that layer's wording.
 
     On a tie the rules text wins: it is curated, bounded, and cannot be talked
@@ -46,10 +48,34 @@ def combine(rules: VerdictResult, llm: VerdictResult) -> VerdictResult:
     )
 
 
-def check_message(text: str, language: Language) -> VerdictResult | FailSafeResponse:
-    """Run both layers and combine them. Never raises."""
-    rules_result = check_rules(text, language)
-    llm_result = check_llm(text, language)
+def combine_with(
+    rules_result: VerdictResult, llm_result: VerdictResult | FailSafeResponse
+) -> VerdictResult | FailSafeResponse:
+    """Combine one rules result with one LLM result, honouring the fail-safe."""
     if isinstance(llm_result, FailSafeResponse):
         return llm_result
     return combine(rules_result, llm_result)
+
+
+def evaluate(
+    text: str, language: Language
+) -> dict[str, VerdictResult | FailSafeResponse]:
+    """One pass, all three answers: rules alone, LLM alone, and combined.
+
+    The evaluation harness needs all three side by side, and must not pay for a
+    second LLM call to get them. This is the only place that knows how the three
+    relate, so the harness cannot drift from the app.
+    """
+    rules_result = check_rules(text, language)
+    llm_result = check_llm(text, language)
+
+    return {
+        "rules": rules_result,
+        "llm": llm_result,
+        "combined": combine_with(rules_result, llm_result),
+    }
+
+
+def check_message(text: str, language: Language) -> VerdictResult | FailSafeResponse:
+    """Run both layers and combine them. Never raises."""
+    return evaluate(text, language)["combined"]

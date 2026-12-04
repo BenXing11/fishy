@@ -4,12 +4,16 @@
 // URL, never in a log.
 
 import { STRINGS } from "./i18n.js";
+import {
+  CHECK_TIMEOUT_MS,
+  SLOW_NOTICE_MS,
+  checkMessage,
+} from "./check.js";
 import { normalizeResponse } from "./verdict.js";
 
 // Speak is not built yet. Flip it when that slice lands.
 const FEATURES = { photo: true, speak: false };
 
-const CHECK_TIMEOUT_MS = 15000;
 const OCR_TIMEOUT_MS = 30000;
 // The server caps the confirm textarea at the same number.
 const OCR_MAX_CHARS = 2000;
@@ -36,6 +40,7 @@ const state = {
   message: "",
   result: null,
   checking: false,
+  checkingSlow: false,
   photoBusy: false,
   problem: null,
 };
@@ -56,6 +61,7 @@ const messageInput = $("#message-input");
 const pasteForm = $("#paste-form");
 const pasteError = $("#paste-error");
 const exampleList = $("#example-list");
+const checkingText = $("#screen-checking .checking");
 const homeHeading = $("#home-heading");
 const verdictHeading = $("#verdict-heading");
 const verdictCard = $("#verdict-card");
@@ -132,6 +138,11 @@ function applyLanguage() {
 
   renderExamples();
   renderProblem();
+
+  // A slow check is announced in the language on screen at the time.
+  if (state.screen === "checking" && state.checkingSlow) {
+    checkingText.textContent = copy.checkingSlow;
+  }
 }
 
 function applySize() {
@@ -166,6 +177,9 @@ function renderExamples() {
 function show(name, { focus = true } = {}) {
   if (state.screen === "verdict" && name !== "verdict") {
     stopSpeech();
+  }
+  if (state.screen === "checking" && name !== "checking") {
+    stopSlowNotice();
   }
 
   state.screen = name;
@@ -204,6 +218,56 @@ function clearError() {
 
 // ------------------------------------------------------------------- check
 
+let slowTimer = 0;
+
+function startSlowNotice() {
+  state.checkingSlow = false;
+  window.clearTimeout(slowTimer);
+  slowTimer = window.setTimeout(() => {
+    state.checkingSlow = true;
+    if (state.screen === "checking") {
+      checkingText.textContent = strings().checkingSlow;
+    }
+  }, SLOW_NOTICE_MS);
+}
+
+function stopSlowNotice() {
+  window.clearTimeout(slowTimer);
+  slowTimer = 0;
+  state.checkingSlow = false;
+  checkingText.textContent = strings().checking;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+// One attempt. Never throws: a request that never arrives is status 0.
+function fetchOnce(text) {
+  return async () => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
+
+    try {
+      const response = await fetch("/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, language: state.language }),
+        signal: controller.signal,
+      });
+      const body = await response.json().catch(() => null);
+      return { status: response.status, body };
+    } catch (error) {
+      // Aborted means our own 45 second timer ran out, not that the network
+      // was down. check.js treats the two differently.
+      const aborted = Boolean(error && error.name === "AbortError");
+      return { status: 0, body: null, aborted };
+    } finally {
+      window.clearTimeout(timer);
+    }
+  };
+}
+
 async function runCheck(text) {
   if (state.checking) {
     return;
@@ -227,31 +291,18 @@ async function runCheck(text) {
   state.checking = true;
   state.message = trimmed;
   show("checking");
+  startSlowNotice();
 
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
-
-  let status = 0;
-  let body = null;
+  let outcome = { status: 0, body: null };
 
   try {
-    const response = await fetch("/check", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: trimmed, language: state.language }),
-      signal: controller.signal,
-    });
-    status = response.status;
-    body = await response.json().catch(() => null);
-  } catch {
-    status = 0;
-    body = null;
+    outcome = await checkMessage({ fetchOnce: fetchOnce(trimmed), sleep });
   } finally {
-    window.clearTimeout(timer);
+    stopSlowNotice();
     state.checking = false;
   }
 
-  state.result = normalizeResponse(status, body, state.language);
+  state.result = normalizeResponse(outcome.status, outcome.body, state.language);
   renderResult();
   show("verdict");
   speakResult();
@@ -626,6 +677,16 @@ function wireEvents() {
 
 // -------------------------------------------------------------------- init
 
+function warmUp() {
+  // The deploy host sleeps when it is idle, and the service worker can serve
+  // this page from cache, so the first network request may be the check
+  // itself. Ask for /health now, while the person is still reading the first
+  // screen. Nothing waits for this and nothing depends on the answer.
+  fetch("/health", { cache: "no-store" }).catch(() => {
+    // A sleeping host is the normal case, not an error worth showing.
+  });
+}
+
 function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) {
     return;
@@ -656,6 +717,7 @@ function init() {
   $("#go-speak").hidden = !FEATURES.speak;
 
   show("home", { focus: false });
+  warmUp();
   registerServiceWorker();
 }
 

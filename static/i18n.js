@@ -70,6 +70,8 @@ export const STRINGS = {
       },
     },
     checking: "Checking this message...",
+    checkingSlow:
+      "Still checking. This can take up to a minute the first time.",
     verdict: {
       why: "Why",
       next: "What to do next",
@@ -164,6 +166,9 @@ export const STRINGS = {
       },
     },
     checking: "இந்தச் செய்தியைச் சரிபார்க்கிறோம்...",
+    // NEEDS NATIVE REVIEW - Slice 6 (cold start).
+    checkingSlow:
+      "இன்னும் சரிபார்க்கிறேன். முதல் முறை ஒரு நிமிடம் வரை ஆகலாம்.",
     verdict: {
       why: "ஏன்",
       next: "அடுத்து என்ன செய்ய வேண்டும்",

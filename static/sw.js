@@ -4,14 +4,17 @@
 // serving the old copy.
 //
 // POST /check and POST /ocr are never intercepted and never cached: both
-// depend on a live service and must not be replayed.
+// depend on a live service and must not be replayed. GET /health is passed
+// straight through so that asking it always reaches the host, which is the
+// whole point of the warm-up request.
 
-const CACHE = "fishy-v2";
+const CACHE = "fishy-v3";
 
 const SHELL = [
   "/index.html",
   "/styles.css",
   "/app.js",
+  "/check.js",
   "/verdict.js",
   "/i18n.js",
   "/manifest.json",
@@ -52,7 +55,11 @@ self.addEventListener("fetch", (event) => {
   }
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname === "/check") {
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname === "/check" ||
+    url.pathname === "/health"
+  ) {
     return;
   }
 

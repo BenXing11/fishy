@@ -54,9 +54,9 @@
     </style>
   </head>
   <body>
-    <h1>verdict.js tests</h1>
+    <h1>verdict.js and check.js tests</h1>
     <p>
-      These run in the browser against the same file the app uses. Open
+      These run in the browser against the same files the app uses. Open
       <code>/tests.html</code> on the running app.
     </p>
     <p id="summary">Running...</p>
@@ -64,9 +64,17 @@
 
     <script type="module">
       import { normalizeResponse } from "./verdict.js";
+      import {
+        CHECK_TIMEOUT_MS,
+        RETRY_DELAY_MS,
+        SLOW_NOTICE_MS,
+        checkMessage,
+        shouldRetry,
+      } from "./check.js";
       import { STRINGS } from "./i18n.js";
 
       const results = [];
+      const pending = [];
 
       function check(name, fn) {
         try {
@@ -75,6 +83,17 @@
         } catch (error) {
           results.push({ name, ok: false, detail: String(error.message || error) });
         }
+      }
+
+      function checkAsync(name, fn) {
+        pending.push(
+          Promise.resolve()
+            .then(fn)
+            .then(() => results.push({ name, ok: true }))
+            .catch((error) =>
+              results.push({ name, ok: false, detail: String(error.message || error) }),
+            ),
+        );
       }
 
       function assert(condition, message) {
@@ -221,7 +240,189 @@
         });
       });
 
+      // --- check.js: when to retry ---------------------------------------
+      check("a connection error is retried, a 502 and a 503 are retried", () => {
+        assertEqual(shouldRetry(0), true, "0 (never reached the server)");
+        assertEqual(shouldRetry(502), true, "502");
+        assertEqual(shouldRetry(503), true, "503");
+      });
+
+      check("a real answer is never retried", () => {
+        [200, 400, 415, 422, 429, 500].forEach((status) => {
+          assertEqual(shouldRetry(status), false, String(status));
+        });
+      });
+
+      check("the timeouts are the ones the brief asks for", () => {
+        assertEqual(CHECK_TIMEOUT_MS, 45000, "check timeout");
+        assertEqual(RETRY_DELAY_MS, 3000, "retry delay");
+        assertEqual(SLOW_NOTICE_MS, 8000, "slow notice");
+      });
+
+      // --- check.js: one check, at most one retry -------------------------
+      function fakeFetch(answers) {
+        const state = { calls: 0 };
+        const fetchOnce = async () => {
+          const answer = answers[Math.min(state.calls, answers.length - 1)];
+          state.calls += 1;
+          return answer;
+        };
+        return { fetchOnce, state };
+      }
+
+      function fakeSleep() {
+        const state = { delays: [] };
+        const sleep = async (ms) => {
+          state.delays.push(ms);
+        };
+        return { sleep, state };
+      }
+
+      checkAsync("200 on the first attempt is not retried", async () => {
+        const fetch = fakeFetch([{ status: 200, body: { verdict: "dont_trust" } }]);
+        const pause = fakeSleep();
+
+        const result = await checkMessage({
+          fetchOnce: fetch.fetchOnce,
+          sleep: pause.sleep,
+        });
+
+        assertEqual(result.attempts, 1, "attempts");
+        assertEqual(fetch.state.calls, 1, "fetch calls");
+        assertEqual(pause.state.delays.length, 0, "slept");
+        assertEqual(result.body.verdict, "dont_trust", "body passed through");
+      });
+
+      checkAsync("a connection error is retried once, after 3 seconds", async () => {
+        const fetch = fakeFetch([
+          { status: 0, body: null },
+          { status: 200, body: { verdict: "be_careful" } },
+        ]);
+        const pause = fakeSleep();
+
+        const result = await checkMessage({
+          fetchOnce: fetch.fetchOnce,
+          sleep: pause.sleep,
+        });
+
+        assertEqual(result.attempts, 2, "attempts");
+        assertEqual(fetch.state.calls, 2, "fetch calls");
+        assertEqual(pause.state.delays[0], RETRY_DELAY_MS, "delay");
+        assertEqual(result.status, 200, "second answer is the one returned");
+      });
+
+      [502, 503].forEach((status) => {
+        checkAsync(`a ${status} from a waking host is retried`, async () => {
+          const fetch = fakeFetch([
+            { status, body: null },
+            { status: 200, body: { verdict: "looks_fine" } },
+          ]);
+          const pause = fakeSleep();
+
+          const result = await checkMessage({
+            fetchOnce: fetch.fetchOnce,
+            sleep: pause.sleep,
+          });
+
+          assertEqual(result.attempts, 2, "attempts");
+          assertEqual(result.status, 200, "status");
+        });
+      });
+
+      checkAsync("a 422 is not retried", async () => {
+        const fetch = fakeFetch([{ status: 422, body: { detail: [] } }]);
+        const pause = fakeSleep();
+
+        const result = await checkMessage({
+          fetchOnce: fetch.fetchOnce,
+          sleep: pause.sleep,
+        });
+
+        assertEqual(result.attempts, 1, "attempts");
+        assertEqual(pause.state.delays.length, 0, "slept");
+      });
+
+      checkAsync("a 500 is not retried", async () => {
+        const fetch = fakeFetch([{ status: 500, body: null }]);
+        const pause = fakeSleep();
+
+        const result = await checkMessage({
+          fetchOnce: fetch.fetchOnce,
+          sleep: pause.sleep,
+        });
+
+        assertEqual(result.attempts, 1, "attempts");
+      });
+
+      checkAsync("our own timeout is not retried, so nobody waits twice", async () => {
+        const fetch = fakeFetch([{ status: 0, body: null, aborted: true }]);
+        const pause = fakeSleep();
+
+        const result = await checkMessage({
+          fetchOnce: fetch.fetchOnce,
+          sleep: pause.sleep,
+        });
+
+        assertEqual(result.attempts, 1, "attempts");
+        assertEqual(fetch.state.calls, 1, "fetch calls");
+        assertEqual(pause.state.delays.length, 0, "slept");
+      });
+
+      checkAsync("there is never a third attempt", async () => {
+        const fetch = fakeFetch([
+          { status: 503, body: null },
+          { status: 503, body: null },
+          { status: 200, body: { verdict: "looks_fine" } },
+        ]);
+        const pause = fakeSleep();
+
+        const result = await checkMessage({
+          fetchOnce: fetch.fetchOnce,
+          sleep: pause.sleep,
+        });
+
+        assertEqual(result.attempts, 2, "attempts");
+        assertEqual(fetch.state.calls, 2, "fetch calls");
+        assertEqual(result.status, 503, "a second failure is reported as it is");
+      });
+
+      checkAsync("two failures end in the fail-safe, never a verdict", async () => {
+        const fetch = fakeFetch([
+          { status: 0, body: null },
+          { status: 0, body: null },
+        ]);
+        const pause = fakeSleep();
+
+        const result = await checkMessage({
+          fetchOnce: fetch.fetchOnce,
+          sleep: pause.sleep,
+        });
+
+        const normalised = normalizeResponse(result.status, result.body, "en");
+        assert(isFailSafe(normalised), "expected the fail-safe");
+        assertEqual(normalised.message, STRINGS.en.verdict.failSafe, "message");
+      });
+
+      // --- slow check wording ---------------------------------------------
+      check("both languages have the slow-check sentence", () => {
+        ["en", "ta"].forEach((language) => {
+          const text = STRINGS[language].checkingSlow;
+          assert(typeof text === "string" && text.length > 10, `${language} checkingSlow`);
+        });
+      });
+
+      check("the slow-check sentence is not the normal one", () => {
+        ["en", "ta"].forEach((language) => {
+          assert(
+            STRINGS[language].checkingSlow !== STRINGS[language].checking,
+            `${language} reuses the normal sentence`,
+          );
+        });
+      });
+
       // --- report ---------------------------------------------------------
+      await Promise.all(pending);
+
       const list = document.getElementById("results");
       const summary = document.getElementById("summary");
       let failures = 0;

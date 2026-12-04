@@ -114,6 +114,7 @@ def test_static_shell_files_are_served() -> None:
     for path in (
         "/styles.css",
         "/app.js",
+        "/check.js",
         "/verdict.js",
         "/i18n.js",
         "/sw.js",
@@ -152,6 +153,28 @@ def test_service_worker_never_touches_check() -> None:
     assert "offline.html" in source
 
 
+def test_service_worker_passes_health_through_and_caches_the_retry_module() -> None:
+    source = (STATIC / "sw.js").read_text(encoding="utf-8")
+
+    # A cached /health would answer the warm-up request from disk and never
+    # wake the host, which is the only thing that request is for.
+    assert 'url.pathname === "/health"' in source
+    # app.js imports check.js, so a missing copy breaks the app offline.
+    assert '"/check.js"' in source
+
+
+def test_app_warms_up_and_retries_once() -> None:
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+    check_source = (STATIC / "check.js").read_text(encoding="utf-8")
+
+    assert 'fetch("/health"' in source
+    assert "warmUp()" in source
+    assert "checkMessage({" in source
+    assert "45000" in check_source
+    assert "3000" in check_source
+    assert "8000" in check_source
+
+
 def test_offline_page_is_bilingual() -> None:
     html = (STATIC / "offline.html").read_text(encoding="utf-8")
 
@@ -169,8 +192,7 @@ def test_verdict_icons_cover_every_state() -> None:
 def test_app_sends_the_text_field_the_api_expects() -> None:
     source = (STATIC / "app.js").read_text(encoding="utf-8")
 
-    assert "text: trimmed" in source
-    assert "language: state.language" in source
+    assert "JSON.stringify({ text, language: state.language })" in source
 
 
 def test_photo_path_is_wired_up() -> None:
