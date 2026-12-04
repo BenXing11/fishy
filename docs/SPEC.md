@@ -5,8 +5,8 @@ A scam checker for elderly people. They show it anything suspicious (a text, a s
 It is a single-purpose tool, not a feature pile: one job, one screen, one action.
 
 ## Must-have features
-1. Home screen with three big buttons: Paste, Photo, Speak.
-2. Language toggle (English/தமிழ்) and text-size toggle.
+1. Home screen with three big buttons: Paste, Photo, Speak, each with an icon.
+2. Language toggle (English/தமிழ்).
 3. Paste text; photo -> OCR; speech -> transcript shown back for confirmation.
 4. Verdict card with three states (Don't trust / Be careful / Looks fine), a one-sentence reason, and one next step.
 5. Auto read-aloud plus a replay button.

@@ -67,14 +67,6 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-html[data-size="large"] {
-  font-size: 24px;
-}
-
-html[data-size="xlarge"] {
-  font-size: 28px;
-}
-
 body {
   margin: 0;
   background: var(--bg);
@@ -189,19 +181,6 @@ a {
   color: var(--primary-text);
 }
 
-.segment-a {
-  padding: 0.4rem 0.75rem;
-  line-height: 1;
-}
-
-.segment-a-lg {
-  font-size: 1.15rem;
-}
-
-.segment-a-xl {
-  font-size: 1.3rem;
-}
-
 /* Layout ----------------------------------------------------------------- */
 
 .container {
@@ -272,8 +251,20 @@ a {
 }
 
 .btn-home {
+  gap: 0.6rem;
   min-height: 76px;
   font-size: 1.15rem;
+}
+
+.btn-icon {
+  flex: 0 0 auto;
+  width: 1.4em;
+  height: 1.4em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Paste ------------------------------------------------------------------ */

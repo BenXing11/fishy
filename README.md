@@ -19,7 +19,7 @@ so the first load can take a minute.
 - The verdict is read aloud, with a replay button.
 - On "Don't trust", "Tell my family" opens a prefilled WhatsApp message. It
   never contains a phone number.
-- English and தமிழ், with a larger-text toggle.
+- English and தமிழ்.
 - Installs as a web app and has an offline page.
 
 ## Privacy
@@ -177,12 +177,12 @@ Dockerfile
 Built for a senior user, not retrofitted:
 
 - 7:1 contrast or better, checked by a test.
-- Body text 20px, with a larger-text toggle.
+- Body text 20px.
 - Touch targets at least 56px.
 - No animation and no transitions.
 - The verdict is never colour alone: word, icon and colour together.
-- Every screen has a visible way back, and the phone's Back gesture stays inside
-  the app.
+- Every screen except home has a visible way back, and the phone's Back gesture
+  stays inside the app.
 - Speech input shows the transcript and asks before checking.
 
 ## Credits

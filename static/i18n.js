@@ -8,12 +8,6 @@ export const STRINGS = {
     tagline: "Wait, Check First",
     skipToContent: "Skip to content",
     languageLabel: "Language",
-    textSizeLabel: "Text size",
-    textSize: {
-      normal: "Normal text size",
-      large: "Large text size",
-      xlarge: "Extra large text size",
-    },
     home: {
       paste: "Paste a message",
       photo: "Photo",
@@ -122,12 +116,6 @@ export const STRINGS = {
     tagline: "முதலில் சரிபாருங்கள்",
     skipToContent: "உள்ளடக்கத்திற்குச் செல்லவும்",
     languageLabel: "மொழி",
-    textSizeLabel: "எழுத்து அளவு",
-    textSize: {
-      normal: "சாதாரண எழுத்து அளவு",
-      large: "பெரிய எழுத்து அளவு",
-      xlarge: "மிகப் பெரிய எழுத்து அளவு",
-    },
     home: {
       paste: "செய்தியை ஒட்டவும்",
       photo: "புகைப்படம்",

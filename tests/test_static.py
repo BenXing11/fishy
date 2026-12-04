@@ -93,12 +93,42 @@ def test_text_pairs_meet_7_to_1(foreground: str, background: str) -> None:
     )
 
 
-def test_body_text_is_at_least_20px_and_scales() -> None:
+def test_body_text_is_at_least_20px() -> None:
     css = (STATIC / "styles.css").read_text(encoding="utf-8")
 
     assert "font-size: 20px" in css
-    assert 'html[data-size="large"]' in css
-    assert 'html[data-size="xlarge"]' in css
+    assert "data-size" not in css
+
+
+def test_the_text_size_control_is_gone() -> None:
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+    i18n = (STATIC / "i18n.js").read_text(encoding="utf-8")
+
+    assert "data-size" not in html
+    assert "textSize" not in i18n
+    assert "STORAGE_SIZE" not in source
+
+
+def test_each_home_button_has_an_icon_and_a_label() -> None:
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+
+    for button, key in (
+        ("go-paste", "home.paste"),
+        ("go-photo", "home.photo"),
+        ("go-speak", "home.speak"),
+    ):
+        block = re.search(rf'<button[^>]*id="{button}".*?</button>', html, re.S)
+        assert block is not None, f"{button} is missing"
+        markup = block.group(0)
+        assert "<svg" in markup and 'aria-hidden="true"' in markup, (
+            f"{button} has no decorative icon"
+        )
+        # The label lives in its own span. Putting data-i18n on the button
+        # would make translation overwrite the icon with textContent.
+        assert re.search(rf'<span[^>]*data-i18n="{re.escape(key)}"', markup), (
+            f"{button} has no translatable label span"
+        )
 
 
 def test_home_page_is_served() -> None:

@@ -27,12 +27,12 @@ Read it before starting any task.
 7. No claims of certainty. `looks_fine` is worded "No warning signs found" plus "this is not a guarantee".
 
 ## Design brief (senior accessibility)
-- Contrast 7:1 or better. Body text 20px minimum; text-size toggle goes larger.
+- Contrast 7:1 or better. Body text 20px minimum.
 - Font: Noto Sans Tamil for Tamil, a plain sans-serif for English.
 - No animation or transitions. No hover-only controls.
 - One main button per screen. Touch targets at least 56px.
 - Verdict shown by word + icon + color together, never color alone.
-- Home: three big buttons (Paste, Photo, Speak). Language toggle (English/தமிழ்) and text-size toggle always visible.
+- Home: three big buttons (Paste, Photo, Speak), each with its own icon. Language toggle (English/தமிழ்) always visible.
 - Speech input: show the transcript back and ask for confirmation before checking.
 - Auto read-aloud of the verdict plus a replay button.
 - "Tell my family" appears on `dont_trust` only, as a prefilled `wa.me` link with no phone number.

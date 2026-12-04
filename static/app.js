@@ -30,8 +30,6 @@ const PHOTO_MAX_SIDE = 1600;
 const PHOTO_QUALITY = 0.85;
 
 const STORAGE_LANGUAGE = "fishy.language";
-const STORAGE_SIZE = "fishy.textSize";
-const SIZES = ["normal", "large", "xlarge"];
 const SCREENS = [
   "home",
   "paste",
@@ -46,7 +44,6 @@ const SCREENS = [
 const state = {
   screen: "home",
   language: "en",
-  size: "normal",
   message: "",
   result: null,
   checking: false,
@@ -154,10 +151,6 @@ function applyLanguage() {
     );
   });
 
-  document.querySelectorAll("[data-size]").forEach((button) => {
-    button.setAttribute("aria-label", copy.textSize[button.dataset.size]);
-  });
-
   renderExamples();
   renderProblem();
 
@@ -171,13 +164,6 @@ function applyLanguage() {
   if (state.screen === "checking" && state.checkingSlow) {
     checkingText.textContent = copy.checkingSlow;
   }
-}
-
-function applySize() {
-  document.documentElement.dataset.size = state.size;
-  document.querySelectorAll("[data-size]").forEach((button) => {
-    button.setAttribute("aria-pressed", String(button.dataset.size === state.size));
-  });
 }
 
 function renderExamples() {
@@ -960,22 +946,9 @@ function setLanguage(language) {
   }
 }
 
-function setSize(size) {
-  if (!SIZES.includes(size)) {
-    return;
-  }
-  state.size = size;
-  writeSetting(STORAGE_SIZE, size);
-  applySize();
-}
-
 function wireEvents() {
   document.querySelectorAll("[data-lang]").forEach((button) => {
     button.addEventListener("click", () => setLanguage(button.dataset.lang));
-  });
-
-  document.querySelectorAll("[data-size]").forEach((button) => {
-    button.addEventListener("click", () => setSize(button.dataset.size));
   });
 
   $("#go-paste").addEventListener("click", () => show("paste"));
@@ -1089,12 +1062,6 @@ function init() {
     state.language = savedLanguage;
   }
 
-  const savedSize = readSetting(STORAGE_SIZE);
-  if (SIZES.includes(savedSize)) {
-    state.size = savedSize;
-  }
-
-  applySize();
   applyLanguage();
   wireEvents();
 

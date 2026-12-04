@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-size="normal">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -51,41 +51,6 @@
             </button>
           </div>
         </div>
-
-        <div class="setting">
-          <span class="setting-label" id="size-label" data-i18n="textSizeLabel"
-            >Text size</span
-          >
-          <div class="segmented" role="group" aria-labelledby="size-label">
-            <button
-              type="button"
-              class="segment segment-a"
-              data-size="normal"
-              aria-pressed="true"
-              aria-label="Normal text size"
-            >
-              A
-            </button>
-            <button
-              type="button"
-              class="segment segment-a segment-a-lg"
-              data-size="large"
-              aria-pressed="false"
-              aria-label="Large text size"
-            >
-              A
-            </button>
-            <button
-              type="button"
-              class="segment segment-a segment-a-xl"
-              data-size="xlarge"
-              aria-pressed="false"
-              aria-label="Extra large text size"
-            >
-              A
-            </button>
-          </div>
-        </div>
       </div>
     </header>
 
@@ -100,27 +65,54 @@
             type="button"
             class="btn btn-primary btn-block btn-home"
             id="go-paste"
-            data-i18n="home.paste"
           >
-            Paste a message
+            <svg
+              class="btn-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect x="5" y="4" width="14" height="17" rx="2" />
+              <path d="M9 4V3h6v1" />
+              <path d="M9 9h6M9 13h6M9 17h4" />
+            </svg>
+            <span data-i18n="home.paste">Paste a message</span>
           </button>
           <button
             type="button"
             class="btn btn-primary btn-block btn-home"
             id="go-photo"
-            data-i18n="home.photo"
             hidden
           >
-            Photo
+            <svg
+              class="btn-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M3 8h4l2-2h6l2 2h4v11H3z" />
+              <circle cx="12" cy="13" r="3.5" />
+            </svg>
+            <span data-i18n="home.photo">Photo</span>
           </button>
           <button
             type="button"
             class="btn btn-primary btn-block btn-home"
             id="go-speak"
-            data-i18n="home.speak"
             hidden
           >
-            Speak
+            <svg
+              class="btn-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M6 11a6 6 0 0 0 12 0" />
+              <path d="M12 17v4" />
+              <path d="M9 21h6" />
+            </svg>
+            <span data-i18n="home.speak">Speak</span>
           </button>
         </div>
       </section>
