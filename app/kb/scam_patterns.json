@@ -1,0 +1,614 @@
+[
+  {
+    "id": "otp_request",
+    "severity": "dont_trust",
+    "match": {
+      "all_groups": [
+        ["otp", "one time password", "one-time password", "ஒரு முறை கடவுச்சொல்"]
+      ],
+      "any": [
+        "share",
+        "sharing",
+        "send",
+        "give",
+        "tell",
+        "forward",
+        "read out",
+        "பகிர",
+        "கொடு",
+        "அனுப்ப",
+        "சொல்"
+      ],
+      "none": [
+        "never share",
+        "never give",
+        "never tell",
+        "do not share",
+        "do not give",
+        "do not tell",
+        "don't share",
+        "don't give",
+        "don't tell",
+        "பகிர வேண்டாம்",
+        "கொடுக்க வேண்டாம்",
+        "அனுப்ப வேண்டாம்",
+        "சொல்ல வேண்டாம்"
+      ]
+    },
+    "en": {
+      "reason": "It asks you to share a one-time password.",
+      "next_step": "Do not share the OTP with anyone. Call your bank using the number on your card."
+    },
+    "ta": {
+      "reason": "இது ஒரு முறை கடவுச்சொல்லை (OTP) பகிரச் சொல்கிறது.",
+      "next_step": "OTP-ஐ யாருக்கும் பகிர வேண்டாம். உங்கள் கார்டில் உள்ள எண்ணில் வங்கியை அழைக்கவும்."
+    }
+  },
+  {
+    "id": "digital_arrest",
+    "severity": "dont_trust",
+    "match": {
+      "all_groups": [
+        [
+          "cbi",
+          "enforcement directorate",
+          "narcotics control",
+          "cyber crime",
+          "police",
+          "customs",
+          "income tax department",
+          "சிபிஐ",
+          "போலீஸ்",
+          "சுங்கம்",
+          "வருமான வரி"
+        ],
+        [
+          "arrest",
+          "warrant",
+          "case against you",
+          "video call",
+          "join the call",
+          "do not tell",
+          "கைது",
+          "வாரண்ட்",
+          "வீடியோ கால்",
+          "யாரிடமும் சொல்ல"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It claims the police or a government agency is about to arrest you.",
+      "next_step": "No agency arrests people over a video call. Stop talking to them and tell someone you trust."
+    },
+    "ta": {
+      "reason": "போலீஸ் அல்லது அரசு அதிகாரி உங்களை கைது செய்யப் போவதாகக் கூறுகிறது.",
+      "next_step": "வீடியோ காலில் யாரையும் கைது செய்ய முடியாது. அவர்களுடன் பேசுவதை நிறுத்தி, நம்பிக்கையான ஒருவரிடம் சொல்லுங்கள்."
+    }
+  },
+  {
+    "id": "lottery_prize",
+    "severity": "dont_trust",
+    "match": {
+      "all_groups": [
+        [
+          "lottery",
+          "lucky draw",
+          "you have won",
+          "you won",
+          "லாட்டரி",
+          "நீங்கள் வென்ற"
+        ],
+        [
+          "prize",
+          "gift",
+          "crore",
+          "lakh",
+          "money",
+          "பரிசு",
+          "கோடி",
+          "லட்சம்",
+          "பணம்"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It says you have won a lottery or a prize you did not enter for.",
+      "next_step": "Do not pay any fee to claim it. Show this message to someone you trust."
+    },
+    "ta": {
+      "reason": "நீங்கள் சேராத லாட்டரி அல்லது பரிசை வென்றதாகக் கூறுகிறது.",
+      "next_step": "அதைப் பெற எந்தக் கட்டணமும் செலுத்த வேண்டாம். இந்தச் செய்தியை நம்பிக்கையான ஒருவரிடம் காட்டுங்கள்."
+    }
+  },
+  {
+    "id": "qr_receive_money",
+    "severity": "dont_trust",
+    "match": {
+      "all_groups": [
+        ["qr code", "qr", "scan this", "க்யூஆர்", "ஸ்கேன்"],
+        ["receive money", "receive the money", "get money", "பணம் பெற", "பணம் வர"]
+      ]
+    },
+    "en": {
+      "reason": "It says you must scan a QR code to receive money.",
+      "next_step": "A QR code only sends money, it never receives money. Do not scan it."
+    },
+    "ta": {
+      "reason": "பணம் பெற QR குறியீட்டை ஸ்கேன் செய்யச் சொல்கிறது.",
+      "next_step": "QR குறியீடு பணத்தை அனுப்பவே உதவும், பெற உதவாது. அதை ஸ்கேன் செய்ய வேண்டாம்."
+    }
+  },
+  {
+    "id": "courier_customs",
+    "severity": "dont_trust",
+    "match": {
+      "all_groups": [
+        ["parcel", "courier", "package", "பார்சல்", "கூரியர்"],
+        [
+          "customs",
+          "seized",
+          "illegal",
+          "drugs",
+          "சுங்கம்",
+          "பறிமுதல்",
+          "சட்டவிரோத",
+          "போதை"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It says a parcel in your name was seized and contains illegal items.",
+      "next_step": "Do not pay any clearance fee. Call the courier company using its official number."
+    },
+    "ta": {
+      "reason": "உங்கள் பெயரில் உள்ள பார்சலில் சட்டவிரோதப் பொருட்கள் பறிமுதல் செய்யப்பட்டதாகக் கூறுகிறது.",
+      "next_step": "எந்த அனுமதிக் கட்டணமும் செலுத்த வேண்டாம். கூரியர் நிறுவனத்தின் அதிகாரப்பூர்வ எண்ணில் அழைக்கவும்."
+    }
+  },
+  {
+    "id": "sextortion_video",
+    "severity": "dont_trust",
+    "match": {
+      "all_groups": [
+        [
+          "recorded",
+          "private video",
+          "private photo",
+          "nude",
+          "வீடியோ பதிவு",
+          "தனிப்பட்ட வீடியோ",
+          "நிர்வாண",
+          "புகைப்படம்"
+        ],
+        [
+          "pay",
+          "money",
+          "viral",
+          "share",
+          "blackmail",
+          "பணம்",
+          "வைரல்",
+          "பகிர",
+          "மிரட்ட"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It threatens to share a private video or photo unless you pay.",
+      "next_step": "Do not pay. Save the message and tell someone you trust. You can report it to the police."
+    },
+    "ta": {
+      "reason": "பணம் கொடுக்காவிட்டால் தனிப்பட்ட வீடியோ அல்லது புகைப்படத்தைப் பகிர்வதாக மிரட்டுகிறது.",
+      "next_step": "பணம் கொடுக்க வேண்டாம். செய்தியைச் சேமித்து, நம்பிக்கையான ஒருவரிடம் சொல்லுங்கள். போலீஸில் புகார் செய்யலாம்."
+    }
+  },
+  {
+    "id": "upi_collect_request",
+    "severity": "be_careful",
+    "match": {
+      "all": ["upi"],
+      "any": [
+        "collect request",
+        "payment request",
+        "approve",
+        "accept",
+        "அனுமதி",
+        "கோரிக்கை"
+      ],
+      "none": ["do not approve", "don't approve", "அனுமதிக்க வேண்டாம்"]
+    },
+    "en": {
+      "reason": "It asks you to approve a UPI request to receive money.",
+      "next_step": "Approving a UPI request sends money, it does not receive money. Check with your bank first."
+    },
+    "ta": {
+      "reason": "பணம் பெற UPI கோரிக்கையை அனுமதிக்கச் சொல்கிறது.",
+      "next_step": "UPI கோரிக்கையை அனுமதித்தால் பணம் செல்லும், வராது. முதலில் வங்கியில் சரிபார்க்கவும்."
+    }
+  },
+  {
+    "id": "fake_customer_care",
+    "severity": "be_careful",
+    "match": {
+      "all_groups": [
+        [
+          "customer care",
+          "customer service",
+          "google support",
+          "amazon support",
+          "flipkart support",
+          "கஸ்டமர் கேர்",
+          "வாடிக்கையாளர் சேவை"
+        ],
+        [
+          "anydesk",
+          "teamviewer",
+          "remote access",
+          "gift card",
+          "install this app",
+          "ரிமோட்",
+          "கிஃப்ட் கார்டு",
+          "செயலியை நிறுவ"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It offers customer care that asks you to install a remote access app or buy a gift card.",
+      "next_step": "Call the company using the number on its official website. Do not install any app they send."
+    },
+    "ta": {
+      "reason": "ரிமோட் அணுகல் செயலியை நிறுவவோ கிஃப்ட் கார்டு வாங்கவோ சொல்லும் வாடிக்கையாளர் சேவை.",
+      "next_step": "நிறுவனத்தின் அதிகாரப்பூர்வ இணையதளத்தில் உள்ள எண்ணில் அழைக்கவும். அவர்கள் அனுப்பும் செயலியை நிறுவ வேண்டாம்."
+    }
+  },
+  {
+    "id": "urgency_secrecy",
+    "severity": "be_careful",
+    "match": {
+      "all_groups": [
+        [
+          "immediately",
+          "urgent",
+          "today",
+          "tonight",
+          "within 24 hours",
+          "last warning",
+          "final notice",
+          "உடனே",
+          "இன்றே",
+          "இன்று இரவு",
+          "24 மணி நேரத்தில்",
+          "கடைசி எச்சரிக்கை"
+        ],
+        [
+          "do not tell",
+          "don't tell",
+          "keep this secret",
+          "between us",
+          "tell no one",
+          "யாரிடமும் சொல்ல",
+          "ரகசியமாக",
+          "யாருக்கும் சொல்ல"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It creates urgency and tells you to keep it secret.",
+      "next_step": "Slow down. Do not send money or share details. Tell someone you trust."
+    },
+    "ta": {
+      "reason": "அவசரத்தை உருவாக்கி, ரகசியமாக வைத்திருக்கச் சொல்கிறது.",
+      "next_step": "சற்று நிதானமாக இருங்கள். பணம் அனுப்பவோ விவரங்களைப் பகிரவோ வேண்டாம். நம்பிக்கையான ஒருவரிடம் சொல்லுங்கள்."
+    }
+  },
+  {
+    "id": "suspicious_link",
+    "severity": "be_careful",
+    "match": {
+      "regex_any": [
+        "(?:https?://)?(?:bit\\.ly|tinyurl\\.com|t\\.co|rb\\.gy|cutt\\.ly|shorturl\\.at|tiny\\.cc|is\\.gd|buff\\.ly)(?=[/?#]|$)",
+        "https?://\\d{1,3}(?:\\.\\d{1,3}){3}(?=[/?#]|$)",
+        "https?://[^\\s/]+\\.[a-z]{2,}/(?:[^\\s]*)(?:login|verify|kyc|update|refund|pay)",
+        "https?://[^\\s/]+\\.(?:xyz|top|click|link|online|site|live|info)(?=[/?#]|$)",
+        "xn--"
+      ]
+    },
+    "en": {
+      "reason": "It contains a link that looks unusual or shortened.",
+      "next_step": "Do not tap the link. Open the official app or website yourself."
+    },
+    "ta": {
+      "reason": "வழக்கத்திற்கு மாறான அல்லது சுருக்கப்பட்ட இணைப்பு உள்ளது.",
+      "next_step": "இணைப்பைத் தட்ட வேண்டாம். அதிகாரப்பூர்வ செயலி அல்லது இணையதளத்தை நீங்களே திறக்கவும்."
+    }
+  },
+  {
+    "id": "kyc_update",
+    "severity": "be_careful",
+    "match": {
+      "all_groups": [
+        ["kyc", "கேஒய்சி"],
+        [
+          "update",
+          "complete",
+          "pending",
+          "blocked",
+          "suspended",
+          "புதுப்ப",
+          "முடக்க",
+          "நிலுவை"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It says your KYC is pending and your account may be blocked.",
+      "next_step": "Do not use the link. Complete KYC at your bank branch or in the bank's official app."
+    },
+    "ta": {
+      "reason": "உங்கள் KYC நிலுவையில் இருப்பதாகவும் கணக்கு முடக்கப்படலாம் என்றும் கூறுகிறது.",
+      "next_step": "இணைப்பைப் பயன்படுத்த வேண்டாம். வங்கிக் கிளையில் அல்லது வங்கியின் அதிகாரப்பூர்வ செயலியில் KYC-ஐ முடிக்கவும்."
+    }
+  },
+  {
+    "id": "electricity_bill",
+    "severity": "be_careful",
+    "match": {
+      "all_groups": [
+        ["electricity", "power", "மின்சாரம்", "கரண்ட்"],
+        ["bill", "disconnection", "power cut", "துண்டிப்பு", "பில்"]
+      ]
+    },
+    "en": {
+      "reason": "It says your electricity will be cut off tonight unless you pay now.",
+      "next_step": "Do not pay through the link. Check your bill in the electricity board's official app or office."
+    },
+    "ta": {
+      "reason": "இன்று இரவே மின்சாரம் துண்டிக்கப்படும் என்று கூறி உடனே பணம் கேட்கிறது.",
+      "next_step": "இணைப்பு வழியாகப் பணம் செலுத்த வேண்டாம். மின்சார வாரியத்தின் அதிகாரப்பூர்வ செயலி அல்லது அலுவலகத்தில் பில்லைச் சரிபார்க்கவும்."
+    }
+  },
+  {
+    "id": "job_offer_fee",
+    "severity": "be_careful",
+    "match": {
+      "all_groups": [
+        [
+          "work from home",
+          "part time job",
+          "part-time job",
+          "online job",
+          "data entry job",
+          "வேலை",
+          "வீட்டில் இருந்து"
+        ],
+        [
+          "registration fee",
+          "registration charge",
+          "pay",
+          "fee",
+          "deposit",
+          "பதிவு கட்டணம்",
+          "கட்டணம்",
+          "பணம்"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It offers a job but asks for a fee or payment before you start.",
+      "next_step": "A real job does not ask you to pay first. Do not send money or documents."
+    },
+    "ta": {
+      "reason": "வேலை வழங்குவதாகக் கூறி, தொடங்கும் முன் கட்டணம் கேட்கிறது.",
+      "next_step": "உண்மையான வேலை முதலில் பணம் கேட்காது. பணமோ ஆவணங்களோ அனுப்ப வேண்டாம்."
+    }
+  },
+  {
+    "id": "loan_app_fee",
+    "severity": "be_careful",
+    "match": {
+      "all_groups": [
+        ["loan", "கடன்"],
+        [
+          "processing fee",
+          "processing charge",
+          "advance fee",
+          "pay first",
+          "download app",
+          "செயலாக்க கட்டணம்",
+          "முன்பணம்",
+          "செயலியை பதிவிறக்க"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It offers an instant loan and asks for a fee before the money is released.",
+      "next_step": "Do not pay any fee. Check the lender with your bank or on the RBI website."
+    },
+    "ta": {
+      "reason": "உடனடி கடன் வழங்குவதாகக் கூறி, பணம் விடுவிக்கும் முன் கட்டணம் கேட்கிறது.",
+      "next_step": "எந்தக் கட்டணமும் செலுத்த வேண்டாம். கடன் வழங்குநரை வங்கியில் அல்லது RBI இணையதளத்தில் சரிபார்க்கவும்."
+    }
+  },
+  {
+    "id": "investment_guarantee",
+    "severity": "be_careful",
+    "match": {
+      "any": [
+        "guaranteed returns",
+        "guaranteed profit",
+        "double your money",
+        "risk free investment",
+        "risk-free investment",
+        "assured returns",
+        "உறுதியான லாபம்",
+        "இரட்டிப்பு லாபம்",
+        "ரிஸ்க் இல்லாத முதலீடு"
+      ]
+    },
+    "en": {
+      "reason": "It promises guaranteed or doubled returns on an investment.",
+      "next_step": "No investment can guarantee returns. Do not send money to a group or app."
+    },
+    "ta": {
+      "reason": "முதலீட்டில் உறுதியான அல்லது இரட்டிப்பு லாபம் தருவதாகக் கூறுகிறது.",
+      "next_step": "எந்த முதலீடும் லாபத்தை உறுதி செய்ய முடியாது. குழு அல்லது செயலிக்கு பணம் அனுப்ப வேண்டாம்."
+    }
+  },
+  {
+    "id": "aadhaar_pan",
+    "severity": "be_careful",
+    "match": {
+      "all_groups": [
+        ["aadhaar", "aadhar", "pan card", "ஆதார்", "பான் கார்டு"],
+        [
+          "link",
+          "update",
+          "verify",
+          "suspend",
+          "block",
+          "இணை",
+          "புதுப்ப",
+          "சரிபார்",
+          "முடக்க"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It asks you to link, update, or verify your Aadhaar or PAN through a link.",
+      "next_step": "Do not share these details. Use the official government website or office."
+    },
+    "ta": {
+      "reason": "இணைப்பு வழியாக ஆதார் அல்லது பான் புதுப்பிக்கவோ சரிபார்க்கவோ சொல்கிறது.",
+      "next_step": "இந்த விவரங்களைப் பகிர வேண்டாம். அதிகாரப்பூர்வ அரசு இணையதளம் அல்லது அலுவலகத்தைப் பயன்படுத்தவும்."
+    }
+  },
+  {
+    "id": "bank_account_threat",
+    "severity": "be_careful",
+    "match": {
+      "all_groups": [
+        [
+          "bank",
+          "sbi",
+          "hdfc",
+          "icici",
+          "axis bank",
+          "kotak",
+          "punjab national bank",
+          "bank of baroda",
+          "canara bank",
+          "வங்கி"
+        ],
+        [
+          "account blocked",
+          "account suspended",
+          "account will be blocked",
+          "verify your account",
+          "card blocked",
+          "card will be blocked",
+          "கணக்கு முடக்க",
+          "கணக்கு தடை",
+          "கார்டு முடக்க",
+          "சரிபார்க்க"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It says your bank account or card will be blocked or needs urgent verification.",
+      "next_step": "Do not use the link or share the card number. Call your bank using the number on your card."
+    },
+    "ta": {
+      "reason": "உங்கள் வங்கிக் கணக்கு அல்லது கார்டு முடக்கப்படும் என்று கூறுகிறது.",
+      "next_step": "இணைப்பைப் பயன்படுத்தவோ கார்டு எண்ணைப் பகிரவோ வேண்டாம். கார்டில் உள்ள எண்ணில் வங்கியை அழைக்கவும்."
+    }
+  },
+  {
+    "id": "government_scheme_fee",
+    "severity": "be_careful",
+    "match": {
+      "all_groups": [
+        [
+          "pm kisan",
+          "free laptop",
+          "free ration",
+          "government scheme",
+          "subsidy",
+          "அரசு திட்டம்",
+          "இலவச லேப்டாப்",
+          "இலவச ரேஷன்",
+          "மானியம்"
+        ],
+        [
+          "registration fee",
+          "pay",
+          "fee",
+          "link",
+          "aadhaar",
+          "பதிவு கட்டணம்",
+          "கட்டணம்",
+          "இணைப்பு",
+          "ஆதார்"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It offers a government scheme or free item but asks for a fee or details.",
+      "next_step": "Check the scheme on the official government website. Do not pay or share Aadhaar details."
+    },
+    "ta": {
+      "reason": "அரசு திட்டம் அல்லது இலவசப் பொருள் வழங்குவதாகக் கூறி, கட்டணம் அல்லது விவரங்கள் கேட்கிறது.",
+      "next_step": "அரசு இணையதளத்தில் திட்டத்தைச் சரிபார்க்கவும். பணம் செலுத்தவோ ஆதார் விவரங்களைப் பகிரவோ வேண்டாம்."
+    }
+  },
+  {
+    "id": "trai_sim_block",
+    "severity": "be_careful",
+    "match": {
+      "all_groups": [
+        ["trai", "sim card", "mobile number", "சிம்", "மொபைல் எண்"],
+        [
+          "disconnect",
+          "block",
+          "deactivate",
+          "துண்டிக்க",
+          "முடக்க",
+          "செயலிழக்க"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It says your SIM or mobile number will be disconnected.",
+      "next_step": "Do not call the number in the message. Check with your mobile operator's official number."
+    },
+    "ta": {
+      "reason": "உங்கள் சிம் அல்லது மொபைல் எண் துண்டிக்கப்படும் என்று கூறுகிறது.",
+      "next_step": "செய்தியில் உள்ள எண்ணில் அழைக்க வேண்டாம். உங்கள் மொபைல் நிறுவனத்தின் அதிகாரப்பூர்வ எண்ணில் சரிபார்க்கவும்."
+    }
+  },
+  {
+    "id": "income_tax_refund",
+    "severity": "be_careful",
+    "match": {
+      "all_groups": [
+        ["income tax", "tax refund", "வருமான வரி", "வரி திரும்ப"],
+        [
+          "refund",
+          "click",
+          "link",
+          "bank details",
+          "திரும்ப",
+          "இணைப்பு",
+          "வங்கி விவர"
+        ]
+      ]
+    },
+    "en": {
+      "reason": "It says you have an income tax refund and asks you to click or share bank details.",
+      "next_step": "Do not use the link. Check your refund only on the official income tax website."
+    },
+    "ta": {
+      "reason": "வருமான வரி திரும்பப் பெற வேண்டியதாகக் கூறி, இணைப்பைத் தட்டவோ வங்கி விவரங்களைப் பகிரவோ சொல்கிறது.",
+      "next_step": "இணைப்பைப் பயன்படுத்த வேண்டாம். அதிகாரப்பூர்வ வருமான வரி இணையதளத்தில் மட்டும் சரிபார்க்கவும்."
+    }
+  }
+]

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fishy? - verdict.js tests</title>
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 46rem;
+        padding: 1.5rem 1rem 4rem;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        font-size: 18px;
+        line-height: 1.5;
+        color: #14181f;
+        background: #f7f5f0;
+      }
+      h1 {
+        font-size: 1.4rem;
+      }
+      #summary {
+        padding: 0.75rem 1rem;
+        border: 2px solid #14181f;
+        border-radius: 10px;
+        font-weight: 700;
+      }
+      #summary.pass {
+        border-color: #14532d;
+        background: #e9f6ec;
+      }
+      #summary.fail {
+        border-color: #8a1c1c;
+        background: #fdecec;
+      }
+      ol {
+        padding-left: 1.5rem;
+      }
+      li {
+        margin: 0.35rem 0;
+      }
+      .ok {
+        color: #14532d;
+        font-weight: 700;
+      }
+      .no {
+        color: #8a1c1c;
+        font-weight: 700;
+      }
+      .detail {
+        display: block;
+        margin-left: 0.25rem;
+        font-size: 0.95rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>verdict.js tests</h1>
+    <p>
+      These run in the browser against the same file the app uses. Open
+      <code>/tests.html</code> on the running app.
+    </p>
+    <p id="summary">Running...</p>
+    <ol id="results"></ol>
+
+    <script type="module">
+      import { normalizeResponse } from "./verdict.js";
+      import { STRINGS } from "./i18n.js";
+
+      const results = [];
+
+      function check(name, fn) {
+        try {
+          fn();
+          results.push({ name, ok: true });
+        } catch (error) {
+          results.push({ name, ok: false, detail: String(error.message || error) });
+        }
+      }
+
+      function assert(condition, message) {
+        if (!condition) {
+          throw new Error(message || "assertion failed");
+        }
+      }
+
+      function assertEqual(actual, expected, label) {
+        if (actual !== expected) {
+          throw new Error(`${label}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+        }
+      }
+
+      const valid = (overrides = {}) => ({
+        verdict: "dont_trust",
+        reason: "It asks you to share a one-time password.",
+        next_step: "Do not share the OTP. Call your bank.",
+        language: "en",
+        source: "combined",
+        ...overrides,
+      });
+
+      const isFailSafe = (result) => result && result.kind === "failsafe";
+      const isVerdict = (result) => result && result.kind === "verdict";
+
+      // --- valid verdicts -------------------------------------------------
+      ["dont_trust", "be_careful", "looks_fine", "not_sure"].forEach((verdict) => {
+        check(`200 with verdict "${verdict}" is a verdict`, () => {
+          const result = normalizeResponse(200, valid({ verdict }));
+          assert(isVerdict(result), "expected a verdict");
+          assertEqual(result.verdict, verdict, "verdict");
+        });
+      });
+
+      check("200 keeps reason and next_step exactly as sent", () => {
+        const payload = valid();
+        const result = normalizeResponse(200, payload);
+        assertEqual(result.reason, payload.reason, "reason");
+        assertEqual(result.next_step, payload.next_step, "next_step");
+        assertEqual(result.source, "combined", "source");
+      });
+
+      check("200 in Tamil keeps language ta", () => {
+        const result = normalizeResponse(
+          200,
+          valid({ language: "ta", reason: "இது ஒரு மோசடி.", next_step: "பணம் அனுப்ப வேண்டாம்." }),
+        );
+        assert(isVerdict(result), "expected a verdict");
+        assertEqual(result.language, "ta", "language");
+      });
+
+      // --- anything unexpected becomes the fail-safe ----------------------
+      check("unknown verdict becomes the fail-safe", () => {
+        assert(isFailSafe(normalizeResponse(200, valid({ verdict: "safe" }))));
+      });
+
+      check("missing next_step becomes the fail-safe", () => {
+        const payload = valid();
+        delete payload.next_step;
+        assert(isFailSafe(normalizeResponse(200, payload)));
+      });
+
+      check("missing reason becomes the fail-safe", () => {
+        const payload = valid();
+        delete payload.reason;
+        assert(isFailSafe(normalizeResponse(200, payload)));
+      });
+
+      check("blank reason becomes the fail-safe", () => {
+        assert(isFailSafe(normalizeResponse(200, valid({ reason: "   " }))));
+      });
+
+      check("reason over 400 characters becomes the fail-safe", () => {
+        assert(isFailSafe(normalizeResponse(200, valid({ reason: "x".repeat(401) }))));
+      });
+
+      check("unknown language becomes the fail-safe", () => {
+        assert(isFailSafe(normalizeResponse(200, valid({ language: "fr" }))));
+      });
+
+      check("unknown source becomes the fail-safe", () => {
+        assert(isFailSafe(normalizeResponse(200, valid({ source: "human" }))));
+      });
+
+      check("500 becomes the fail-safe", () => {
+        assert(isFailSafe(normalizeResponse(500, valid())));
+      });
+
+      check("422 becomes the fail-safe", () => {
+        assert(isFailSafe(normalizeResponse(422, { detail: [{ msg: "bad" }] })));
+      });
+
+      check("200 with a null body becomes the fail-safe", () => {
+        assert(isFailSafe(normalizeResponse(200, null)));
+      });
+
+      check("200 with a string body becomes the fail-safe", () => {
+        assert(isFailSafe(normalizeResponse(200, "OK")));
+      });
+
+      check("200 with an array body becomes the fail-safe", () => {
+        assert(isFailSafe(normalizeResponse(200, [valid()])));
+      });
+
+      check("network error becomes the fail-safe", () => {
+        assert(isFailSafe(normalizeResponse(0, null)));
+      });
+
+      check("timeout becomes the fail-safe", () => {
+        assert(isFailSafe(normalizeResponse(0, undefined)));
+      });
+
+      check("the server's own fail-safe is a fail-safe", () => {
+        const result = normalizeResponse(200, {
+          error: "could_not_check",
+          message: "I couldn't check this. Don't act on it yet.",
+          language: "en",
+        });
+        assert(isFailSafe(result));
+      });
+
+      // --- wording --------------------------------------------------------
+      check("English fail-safe uses the local English text", () => {
+        const result = normalizeResponse(500, null, "en");
+        assertEqual(result.message, STRINGS.en.verdict.failSafe, "message");
+      });
+
+      check("Tamil fail-safe uses the local Tamil text", () => {
+        const result = normalizeResponse(0, null, "ta");
+        assertEqual(result.message, STRINGS.ta.verdict.failSafe, "message");
+        assertEqual(result.language, "ta", "language");
+      });
+
+      check("a fail-safe never carries a verdict, so never looks_fine", () => {
+        const inputs = [
+          normalizeResponse(500, valid()),
+          normalizeResponse(200, valid({ verdict: "safe" })),
+          normalizeResponse(0, null),
+        ];
+        inputs.forEach((result) => {
+          assert(isFailSafe(result), "expected fail-safe");
+          assertEqual(result.verdict, undefined, "verdict must be absent");
+        });
+      });
+
+      // --- report ---------------------------------------------------------
+      const list = document.getElementById("results");
+      const summary = document.getElementById("summary");
+      let failures = 0;
+
+      results.forEach((result) => {
+        const item = document.createElement("li");
+        const mark = document.createElement("span");
+        mark.className = result.ok ? "ok" : "no";
+        mark.textContent = result.ok ? "PASS" : "FAIL";
+        item.append(mark, ` ${result.name}`);
+        if (!result.ok) {
+          failures += 1;
+          const detail = document.createElement("span");
+          detail.className = "detail";
+          detail.textContent = result.detail;
+          item.append(detail);
+        }
+        list.append(item);
+      });
+
+      summary.textContent = failures === 0
+        ? `ALL PASS - ${results.length} of ${results.length}`
+        : `${failures} FAILED of ${results.length}`;
+      summary.className = failures === 0 ? "pass" : "fail";
+    </script>
+  </body>
+</html>

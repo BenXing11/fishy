@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fishy? - Offline</title>
+    <meta name="theme-color" content="#16324f" />
+    <style>
+      :root {
+        --bg: #f7f5f0;
+        --surface: #ffffff;
+        --text: #14181f;
+        --muted: #3f4753;
+        --primary: #16324f;
+        --primary-text: #ffffff;
+      }
+      html {
+        font-size: 20px;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        font-size: 1rem;
+        line-height: 1.5;
+      }
+      main {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+      }
+      h1 {
+        font-size: 1.8rem;
+        margin: 0 0 0.5rem;
+      }
+      p {
+        max-width: 60ch;
+        margin: 0 0 1rem;
+      }
+      .ta {
+        margin-top: 2rem;
+        padding-top: 1.5rem;
+        border-top: 2px solid var(--muted);
+        font-family: "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", Roboto,
+          Arial, sans-serif;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 56px;
+        padding: 0.6rem 1.25rem;
+        background: var(--primary);
+        color: var(--primary-text);
+        font-weight: 600;
+        text-decoration: none;
+        border-radius: 12px;
+      }
+      :focus-visible {
+        outline: 3px solid #0b4f6c;
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Fishy? is offline</h1>
+      <p>
+        There is no internet connection, so a message cannot be checked right
+        now. Do not act on the message yet.
+      </p>
+      <p>Connect to the internet and try again.</p>
+      <a href="/">Try again</a>
+
+      <section class="ta" lang="ta">
+        <h1>இணைய இணைப்பு இல்லை</h1>
+        <p>
+          இப்போது செய்தியைச் சரிபார்க்க முடியாது. இணைய இணைப்பு இல்லை. அந்தச்
+          செய்தியின் மேல் இப்போது எதுவும் செய்ய வேண்டாம்.
+        </p>
+        <p>இணையத்தில் இணைத்து மீண்டும் முயற்சிக்கவும்.</p>
+      </section>
+    </main>
+  </body>
+</html>

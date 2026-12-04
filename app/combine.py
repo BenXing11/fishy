@@ -1,0 +1,55 @@
+"""Combine the two layers. The stricter verdict wins, always.
+
+Hard rules from AGENTS.md:
+- `looks_fine` only when both layers agree.
+- No LLM output may make the final verdict less strict than the rules layer.
+- If the LLM layer fails, the answer is the fail-safe, never a guess.
+"""
+
+from __future__ import annotations
+
+from app.llm import check_llm
+from app.rules import SAFE_NEXT_STEP, SAFE_REASON, check_rules
+from app.schema import (
+    VERDICT_RANK,
+    FailSafeResponse,
+    Language,
+    Source,
+    Verdict,
+    VerdictResult,
+)
+
+
+def combine(rules: VerdictResult, llm: VerdictResult) -> VerdictResult:
+    """Return the stricter of the two verdicts, with that layer's wording.
+
+    On a tie the rules text wins: it is curated, bounded, and cannot be talked
+    into changing its mind by the message it is reading.
+    """
+    winner = llm if VERDICT_RANK[llm.verdict] > VERDICT_RANK[rules.verdict] else rules
+
+    if winner.verdict is Verdict.LOOKS_FINE:
+        return VerdictResult(
+            verdict=Verdict.LOOKS_FINE,
+            reason=SAFE_REASON[rules.language],
+            next_step=SAFE_NEXT_STEP[rules.language],
+            language=rules.language,
+            source=Source.COMBINED,
+        )
+
+    return VerdictResult(
+        verdict=winner.verdict,
+        reason=winner.reason,
+        next_step=winner.next_step,
+        language=rules.language,
+        source=Source.COMBINED,
+    )
+
+
+def check_message(text: str, language: Language) -> VerdictResult | FailSafeResponse:
+    """Run both layers and combine them. Never raises."""
+    rules_result = check_rules(text, language)
+    llm_result = check_llm(text, language)
+    if isinstance(llm_result, FailSafeResponse):
+        return llm_result
+    return combine(rules_result, llm_result)

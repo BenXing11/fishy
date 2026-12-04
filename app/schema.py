@@ -32,6 +32,20 @@ class Source(str, Enum):
     COMBINED = "combined"
 
 
+# The combine step and the rules layer both use this order: higher wins.
+VERDICT_RANK: dict[Verdict, int] = {
+    Verdict.LOOKS_FINE: 0,
+    Verdict.NOT_SURE: 1,
+    Verdict.BE_CAREFUL: 2,
+    Verdict.DONT_TRUST: 3,
+}
+
+
+# Reason and next step are read aloud to an older person. Anything longer is
+# not a plain sentence, so it is treated as invalid output.
+MAX_TEXT_LENGTH = 400
+
+
 class _StrictModel(BaseModel):
     # Reject unknown keys: an LLM cannot smuggle extra fields past validation.
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -41,16 +55,16 @@ class VerdictPayload(_StrictModel):
     """The only shape the LLM is allowed to return."""
 
     verdict: Verdict
-    reason: str = Field(min_length=1)
-    next_step: str = Field(min_length=1)
+    reason: str = Field(min_length=1, max_length=MAX_TEXT_LENGTH)
+    next_step: str = Field(min_length=1, max_length=MAX_TEXT_LENGTH)
 
 
 class VerdictResult(_StrictModel):
     """The fixed response shape. Do not add fields without updating AGENTS.md."""
 
     verdict: Verdict
-    reason: str = Field(min_length=1)
-    next_step: str = Field(min_length=1)
+    reason: str = Field(min_length=1, max_length=MAX_TEXT_LENGTH)
+    next_step: str = Field(min_length=1, max_length=MAX_TEXT_LENGTH)
     language: Language
     source: Source
 

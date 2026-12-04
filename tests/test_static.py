@@ -1,0 +1,218 @@
+import json
+import re
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.schema import FailSafeResponse, Language, Source, Verdict, VerdictResult
+
+client = TestClient(app)
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
+
+
+def contrast_ratio(foreground: str, background: str) -> float:
+    def channel(value: float) -> float:
+        value = value / 255
+        return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+    def luminance(hex_colour: str) -> float:
+        raw = hex_colour.lstrip("#")
+        red, green, blue = (int(raw[i : i + 2], 16) for i in (0, 2, 4))
+        return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
+
+    high, low = sorted((luminance(foreground), luminance(background)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def colour_tokens() -> dict[str, str]:
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    root = re.search(r":root\s*\{(.*?)\}", css, re.S)
+    assert root is not None, "styles.css has no :root block"
+    return dict(re.findall(r"--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})", root.group(1)))
+
+
+# Every text/background pair the stylesheet actually paints.
+TEXT_PAIRS = [
+    ("text", "bg"),
+    ("text", "surface"),
+    ("text", "dont-trust-bg"),
+    ("text", "be-careful-bg"),
+    ("text", "looks-fine-bg"),
+    ("text", "not-sure-bg"),
+    ("muted", "bg"),
+    ("muted", "surface"),
+    ("muted", "dont-trust-bg"),
+    ("muted", "be-careful-bg"),
+    ("muted", "looks-fine-bg"),
+    ("muted", "not-sure-bg"),
+    ("primary-text", "primary"),
+    ("primary", "bg"),
+    ("primary", "surface"),
+    ("dont-trust", "dont-trust-bg"),
+    ("be-careful", "be-careful-bg"),
+    ("looks-fine", "looks-fine-bg"),
+    ("not-sure", "not-sure-bg"),
+    ("focus", "bg"),
+    ("focus", "surface"),
+    ("focus", "dont-trust-bg"),
+    ("focus", "be-careful-bg"),
+    ("focus", "looks-fine-bg"),
+    ("focus", "not-sure-bg"),
+]
+
+
+def test_colour_tokens_are_present() -> None:
+    tokens = colour_tokens()
+
+    for name in (
+        "bg",
+        "surface",
+        "text",
+        "muted",
+        "primary",
+        "primary-text",
+        "focus",
+        "dont-trust",
+        "be-careful",
+        "looks-fine",
+        "not-sure",
+    ):
+        assert name in tokens, f"missing colour token --{name}"
+
+
+@pytest.mark.parametrize(("foreground", "background"), TEXT_PAIRS)
+def test_text_pairs_meet_7_to_1(foreground: str, background: str) -> None:
+    tokens = colour_tokens()
+    ratio = contrast_ratio(tokens[foreground], tokens[background])
+
+    assert ratio >= 7.0, (
+        f"--{foreground} on --{background} is {ratio:.2f}:1, below 7:1"
+    )
+
+
+def test_body_text_is_at_least_20px_and_scales() -> None:
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+
+    assert "font-size: 20px" in css
+    assert 'html[data-size="large"]' in css
+    assert 'html[data-size="xlarge"]' in css
+
+
+def test_home_page_is_served() -> None:
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "Fishy?" in response.text
+    assert "Wait, Check First" in response.text
+
+
+def test_static_shell_files_are_served() -> None:
+    for path in (
+        "/styles.css",
+        "/app.js",
+        "/verdict.js",
+        "/i18n.js",
+        "/sw.js",
+        "/offline.html",
+        "/tests.html",
+        "/icons/icon.svg",
+        "/icons/icon-192.png",
+        "/icons/icon-512.png",
+        "/fonts/noto-sans-tamil.woff2",
+    ):
+        assert client.get(path).status_code == 200, f"{path} is not served"
+
+
+def test_manifest_has_the_required_fields() -> None:
+    response = client.get("/manifest.json")
+
+    assert response.status_code == 200
+    manifest = response.json()
+    assert manifest["name"] == "Fishy?"
+    assert manifest["short_name"] == "Fishy"
+    assert manifest["start_url"] == "/"
+    assert manifest["display"] == "standalone"
+    assert re.fullmatch(r"#[0-9a-fA-F]{6}", manifest["theme_color"])
+    assert re.fullmatch(r"#[0-9a-fA-F]{6}", manifest["background_color"])
+
+    sizes = {icon["sizes"] for icon in manifest["icons"]}
+    assert {"192x192", "512x512"} <= sizes
+    assert any(icon.get("purpose") == "maskable" for icon in manifest["icons"])
+
+
+def test_service_worker_never_touches_check() -> None:
+    source = (STATIC / "sw.js").read_text(encoding="utf-8")
+
+    assert 'request.method !== "GET"' in source
+    assert 'url.pathname === "/check"' in source
+    assert "offline.html" in source
+
+
+def test_offline_page_is_bilingual() -> None:
+    html = (STATIC / "offline.html").read_text(encoding="utf-8")
+
+    assert "offline" in html.lower()
+    assert 'lang="ta"' in html
+
+
+def test_verdict_icons_cover_every_state() -> None:
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+
+    for icon in ("dont_trust", "be_careful", "looks_fine", "not_sure", "failsafe"):
+        assert f'data-icon="{icon}"' in html
+
+
+def test_app_sends_the_text_field_the_api_expects() -> None:
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+
+    assert "text: trimmed" in source
+    assert "language: state.language" in source
+
+
+def test_check_still_works_behind_the_static_mount(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "app.combine.check_llm",
+        lambda text, language: VerdictResult(
+            verdict=Verdict.LOOKS_FINE,
+            reason="No warning signs found.",
+            next_step="This is not a guarantee.",
+            language=Language.EN,
+            source=Source.LLM,
+        ),
+    )
+
+    response = client.post(
+        "/check",
+        json={"text": "Please share the OTP you received.", "language": "en"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["verdict"] == "dont_trust"
+    assert set(body) == {"verdict", "reason", "next_step", "language", "source"}
+
+
+def test_check_fail_safe_still_works_behind_the_static_mount(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "app.combine.check_llm",
+        lambda text, language: FailSafeResponse(language=language),
+    )
+
+    response = client.post("/check", json={"text": "hello", "language": "ta"})
+
+    assert response.status_code == 200
+    assert response.json()["error"] == "could_not_check"
+
+
+def test_manifest_is_valid_json_on_disk() -> None:
+    manifest = json.loads((STATIC / "manifest.json").read_text(encoding="utf-8"))
+
+    assert manifest["icons"]

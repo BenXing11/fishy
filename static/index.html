@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en" data-size="normal">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fishy? - Wait, Check First</title>
+    <meta
+      name="description"
+      content="Check a suspicious message before you act on it. English and Tamil."
+    />
+    <meta name="theme-color" content="#16324f" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link
+      rel="preload"
+      href="/fonts/noto-sans-tamil.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="skipToContent">Skip to content</a>
+
+    <header class="topbar">
+      <div class="settings">
+        <div class="setting">
+          <span class="setting-label" id="language-label" data-i18n="languageLabel"
+            >Language</span
+          >
+          <div class="segmented" role="group" aria-labelledby="language-label">
+            <button
+              type="button"
+              class="segment"
+              data-lang="en"
+              lang="en"
+              aria-pressed="true"
+            >
+              English
+            </button>
+            <button
+              type="button"
+              class="segment"
+              data-lang="ta"
+              lang="ta"
+              aria-pressed="false"
+            >
+              தமிழ்
+            </button>
+          </div>
+        </div>
+
+        <div class="setting">
+          <span class="setting-label" id="size-label" data-i18n="textSizeLabel"
+            >Text size</span
+          >
+          <div class="segmented" role="group" aria-labelledby="size-label">
+            <button
+              type="button"
+              class="segment segment-a"
+              data-size="normal"
+              aria-pressed="true"
+              aria-label="Normal text size"
+            >
+              A
+            </button>
+            <button
+              type="button"
+              class="segment segment-a segment-a-lg"
+              data-size="large"
+              aria-pressed="false"
+              aria-label="Large text size"
+            >
+              A
+            </button>
+            <button
+              type="button"
+              class="segment segment-a segment-a-xl"
+              data-size="xlarge"
+              aria-pressed="false"
+              aria-label="Extra large text size"
+            >
+              A
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="container">
+      <!-- Home -->
+      <section id="screen-home" class="screen" aria-labelledby="home-heading">
+        <h1 class="brand" id="home-heading">Fishy?</h1>
+        <p class="tagline" data-i18n="tagline">Wait, Check First</p>
+
+        <div class="home-actions">
+          <button
+            type="button"
+            class="btn btn-primary btn-block btn-home"
+            id="go-paste"
+            data-i18n="home.paste"
+          >
+            Paste a message
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary btn-block btn-home"
+            id="go-photo"
+            data-i18n="home.photo"
+            hidden
+          >
+            Photo
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary btn-block btn-home"
+            id="go-speak"
+            data-i18n="home.speak"
+            hidden
+          >
+            Speak
+          </button>
+        </div>
+      </section>
+
+      <!-- Paste -->
+      <section id="screen-paste" class="screen" aria-labelledby="paste-heading" hidden>
+        <h1 id="paste-heading" tabindex="-1" data-i18n="paste.heading">
+          Paste the message
+        </h1>
+
+        <form id="paste-form" novalidate>
+          <label class="field-label" for="message-input" data-i18n="paste.label"
+            >The message you received</label
+          >
+          <textarea
+            id="message-input"
+            name="text"
+            rows="8"
+            maxlength="4000"
+            aria-describedby="privacy-line paste-error"
+          ></textarea>
+
+          <p class="hint" id="privacy-line" data-i18n="paste.privacy">
+            Your message is sent to an online AI service to be checked. We do not
+            store it.
+          </p>
+          <p class="error" id="paste-error" role="alert" hidden></p>
+
+          <button
+            type="submit"
+            class="btn btn-primary btn-block"
+            id="check-button"
+            data-i18n="paste.check"
+          >
+            Check this
+          </button>
+        </form>
+
+        <button
+          type="button"
+          class="btn btn-secondary btn-block"
+          id="paste-back"
+          data-i18n="paste.back"
+        >
+          Back
+        </button>
+
+        <div class="examples">
+          <h2 class="examples-title" data-i18n="paste.examplesTitle">
+            Try an example
+          </h2>
+          <ul class="example-list" id="example-list"></ul>
+        </div>
+      </section>
+
+      <!-- Checking -->
+      <section id="screen-checking" class="screen" hidden>
+        <p class="checking" role="status" data-i18n="checking">
+          Checking this message...
+        </p>
+      </section>
+
+      <!-- Verdict -->
+      <section id="screen-verdict" class="screen" aria-live="polite" hidden>
+        <div class="verdict-card" id="verdict-card" data-verdict="">
+          <div class="verdict-head">
+            <span class="verdict-icon" id="verdict-icon" aria-hidden="true">
+              <svg data-icon="dont_trust" viewBox="0 0 64 64" focusable="false">
+                <path d="M20 6h24l14 14v24L44 58H20L6 44V20z" />
+                <path d="M32 19v17" />
+                <path d="M32 45v.5" />
+              </svg>
+              <svg data-icon="be_careful" viewBox="0 0 64 64" focusable="false">
+                <path d="M32 6l26 48H6z" />
+                <path d="M32 24v13" />
+                <path d="M32 45v.5" />
+              </svg>
+              <svg data-icon="looks_fine" viewBox="0 0 64 64" focusable="false">
+                <circle cx="32" cy="32" r="26" />
+                <path d="M20 33l8 8 16-18" />
+              </svg>
+              <svg data-icon="not_sure" viewBox="0 0 64 64" focusable="false">
+                <circle cx="32" cy="32" r="26" />
+                <path d="M24 24a8 8 0 1 1 8 8v6" />
+                <path d="M32 46v.5" />
+              </svg>
+              <svg data-icon="failsafe" viewBox="0 0 64 64" focusable="false">
+                <circle cx="32" cy="32" r="26" />
+                <path d="M20 32h24" />
+              </svg>
+            </span>
+            <h1 id="verdict-heading" tabindex="-1"></h1>
+          </div>
+
+          <div class="block" id="reason-block">
+            <h2 data-i18n="verdict.why">Why</h2>
+            <p id="verdict-reason"></p>
+          </div>
+
+          <div class="block" id="next-block">
+            <h2 data-i18n="verdict.next">What to do next</h2>
+            <p id="verdict-next"></p>
+          </div>
+
+          <p class="guarantee" id="verdict-guarantee" data-i18n="verdict.guarantee" hidden>
+            This is not a guarantee. If anything feels wrong, ask someone you trust.
+          </p>
+
+          <p class="voice-notice" id="voice-notice" role="status" hidden></p>
+
+          <button
+            type="button"
+            class="btn btn-secondary btn-block"
+            id="replay"
+            data-i18n="verdict.replay"
+          >
+            Read it again
+          </button>
+        </div>
+
+        <div class="verdict-actions">
+          <a
+            class="btn btn-primary btn-block"
+            id="family-link"
+            href="#"
+            target="_blank"
+            rel="noopener"
+            data-i18n="verdict.tellFamily"
+            hidden
+          >
+            Tell my family
+          </a>
+          <button
+            type="button"
+            class="btn btn-primary btn-block"
+            id="check-another"
+            data-i18n="verdict.checkAnother"
+          >
+            Check another message
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
