@@ -116,6 +116,7 @@ def test_static_shell_files_are_served() -> None:
         "/app.js",
         "/check.js",
         "/nav.js",
+        "/voice.js",
         "/verdict.js",
         "/i18n.js",
         "/sw.js",
@@ -174,6 +175,7 @@ def test_every_screen_but_home_has_a_way_back() -> None:
         "paste": 'id="paste-back"',
         "checking": 'id="checking-stop"',
         "reading": 'id="reading-stop"',
+        "speaking": 'id="speaking-back"',
         "confirm": 'id="confirm-back"',
         "problem": 'id="problem-back"',
         "verdict": 'id="check-another"',
@@ -213,6 +215,43 @@ def test_a_stopped_check_cannot_show_a_verdict() -> None:
     assert "run.cancelled" in source
     assert "checkRun.abort.abort()" in source
     assert "photoRun.abort.abort()" in source
+
+
+def test_voice_path_is_wired_up() -> None:
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+    worker = (STATIC / "sw.js").read_text(encoding="utf-8")
+
+    assert 'id="screen-speaking"' in html
+    assert 'id="speaking-action"' in html
+    assert 'id="speech-live"' in html
+    assert "speak: true" in source
+    assert '$("#go-speak").addEventListener("click", startVoice)' in source
+    assert "voiceLanguage(state.language)" in source
+    assert "voiceModeForError(event.error)" in source
+    assert "recognition.abort()" in source
+    assert '"/voice.js"' in worker
+
+
+def test_the_confirm_screen_says_how_the_text_arrived() -> None:
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+
+    # The photo and voice paths share one confirm screen; the heading must
+    # never claim a photo when the words were spoken.
+    assert 'state.confirmOrigin = "photo"' in source
+    assert 'state.confirmOrigin = "voice"' in source
+    assert "strings().photo.confirmHeading" in source
+    assert "copy.speak.confirmHeading" in source
+
+
+def test_voice_never_checks_without_confirmation() -> None:
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+
+    # A transcript is shown on the confirm screen first. Recognition ends by
+    # accepting the words, never by calling the check directly.
+    accept = source.split("function acceptSpeech", 1)[1].split("function cancelVoice", 1)[0]
+    assert 'show("confirm"' in accept
+    assert "runCheck(" not in accept
 
 
 def test_app_warms_up_and_retries_once() -> None:

@@ -77,6 +77,7 @@
         replaceScreen,
         stackAt,
       } from "./nav.js";
+      import { voiceActionFor, voiceLanguage, voiceModeForError } from "./voice.js";
       import { STRINGS } from "./i18n.js";
 
       const results = [];
@@ -518,6 +519,69 @@
               copy.photo.stopReading.length > 3,
             `${language} stopReading`,
           );
+        });
+      });
+
+      // --- voice.js: listening without a microphone ----------------------
+      check("each language listens in its own accent", () => {
+        assertEqual(voiceLanguage("en"), "en-IN", "English");
+        assertEqual(voiceLanguage("ta"), "ta-IN", "Tamil");
+        assertEqual(voiceLanguage("fr"), "en-IN", "anything else");
+      });
+
+      check("a refused microphone is not retried as if it were a silence", () => {
+        assertEqual(voiceModeForError("not-allowed"), "denied", "not-allowed");
+        assertEqual(
+          voiceModeForError("service-not-allowed"),
+          "denied",
+          "service-not-allowed",
+        );
+        assertEqual(voiceModeForError("no-speech"), "noSpeech", "no-speech");
+        assertEqual(
+          voiceModeForError("language-not-supported"),
+          "noLanguage",
+          "language-not-supported",
+        );
+        assertEqual(voiceModeForError("network"), "error", "network");
+        assertEqual(voiceModeForError(undefined), "error", "unknown");
+      });
+
+      check("the main button always does something useful", () => {
+        assertEqual(voiceActionFor("listening"), "stop", "listening");
+        assertEqual(voiceActionFor("unsupported"), "paste", "unsupported");
+        assertEqual(voiceActionFor("noLanguage"), "paste", "noLanguage");
+        assertEqual(voiceActionFor("denied"), "retry", "denied");
+        assertEqual(voiceActionFor("noSpeech"), "retry", "noSpeech");
+        assertEqual(voiceActionFor("error"), "retry", "error");
+      });
+
+      check("both languages can say everything the voice screen needs", () => {
+        const keys = [
+          "heading",
+          "listening",
+          "stop",
+          "back",
+          "confirmHeading",
+          "cannotListen",
+          "unsupported",
+          "cannotHear",
+          "denied",
+          "noSpeech",
+          "noLanguage",
+          "unavailable",
+          "retry",
+          "paste",
+          "tamilNote",
+        ];
+
+        ["en", "ta"].forEach((language) => {
+          keys.forEach((key) => {
+            const value = STRINGS[language].speak[key];
+            assert(
+              typeof value === "string" && value.trim().length > 2,
+              `${language}.speak.${key}`,
+            );
+          });
         });
       });
 

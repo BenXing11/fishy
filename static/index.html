@@ -208,6 +208,36 @@
         </button>
       </section>
 
+      <!-- Listening -->
+      <section
+        id="screen-speaking"
+        class="screen"
+        aria-labelledby="speaking-heading"
+        hidden
+      >
+        <h1 id="speaking-heading" tabindex="-1">Listening</h1>
+
+        <p class="speech-status" id="speaking-status" role="status"></p>
+        <p class="speech-live" id="speech-live" aria-live="off"></p>
+        <p class="hint" id="speaking-hint" hidden></p>
+
+        <button
+          type="button"
+          class="btn btn-primary btn-block"
+          id="speaking-action"
+        >
+          Stop listening
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary btn-block"
+          id="speaking-back"
+          data-i18n="speak.back"
+        >
+          Back
+        </button>
+      </section>
+
       <!-- Confirm what OCR read -->
       <section id="screen-confirm" class="screen" aria-labelledby="confirm-heading" hidden>
         <h1 id="confirm-heading" tabindex="-1" data-i18n="photo.confirmHeading">

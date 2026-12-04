@@ -70,6 +70,27 @@ export const STRINGS = {
           "I couldn't reach the service. Please check your connection and try again.",
       },
     },
+    speak: {
+      heading: "Listening",
+      listening: "Speak now. Your words will appear here.",
+      stop: "Stop listening",
+      back: "Back",
+      confirmHeading: "Here is what I heard",
+      cannotListen: "This phone cannot listen",
+      unsupported:
+        "This phone's browser cannot listen. You can paste the message or use a photo instead.",
+      cannotHear: "I couldn't hear you",
+      denied:
+        "I need permission to use the microphone. Allow the microphone in your browser settings, then try again.",
+      noSpeech: "I didn't hear anything. Please try again.",
+      noLanguage:
+        "Tamil listening is not available on this phone. Please type the message instead.",
+      unavailable: "I couldn't hear you. Please try again.",
+      retry: "Try again",
+      paste: "Paste the message",
+      tamilNote:
+        "Tamil listening is not available on every phone. If the words look wrong, type the message instead.",
+    },
     checking: "Checking this message...",
     checkingSlow:
       "Still checking. This can take up to a minute the first time.",
@@ -168,6 +189,29 @@ export const STRINGS = {
         network:
           "சேவையை அணுக முடியவில்லை. இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
       },
+    },
+    // NEEDS NATIVE REVIEW - Slice 8 (voice input). Every string here is a
+    // draft translation. Do not ship before a native speaker has read it.
+    speak: {
+      heading: "கேட்கிறேன்",
+      listening: "இப்போது பேசுங்கள். உங்கள் வார்த்தைகள் இங்கே தோன்றும்.",
+      stop: "கேட்பதை நிறுத்து",
+      back: "பின்செல்",
+      confirmHeading: "நான் கேட்டது இதுதான்",
+      cannotListen: "இந்தத் தொலைபேசியால் கேட்க முடியாது",
+      unsupported:
+        "இந்தத் தொலைபேசியின் உலாவியால் கேட்க முடியாது. செய்தியை ஒட்டவும் அல்லது புகைப்படம் பயன்படுத்தவும்.",
+      cannotHear: "உங்களைக் கேட்க முடியவில்லை",
+      denied:
+        "ஒலிவாங்கியைப் பயன்படுத்த அனுமதி தேவை. உலாவி அமைப்புகளில் ஒலிவாங்கிக்கு அனுமதி கொடுத்து, மீண்டும் முயற்சிக்கவும்.",
+      noSpeech: "எதுவும் கேட்கவில்லை. மீண்டும் முயற்சிக்கவும்.",
+      noLanguage:
+        "இந்தத் தொலைபேசியில் தமிழ் கேட்பது இல்லை. செய்தியைத் தட்டச்சு செய்யவும்.",
+      unavailable: "உங்களைக் கேட்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+      retry: "மீண்டும் முயற்சிக்கவும்",
+      paste: "செய்தியை ஒட்டவும்",
+      tamilNote:
+        "எல்லா தொலைபேசிகளிலும் தமிழ் கேட்பது இல்லை. வார்த்தைகள் தவறாகத் தெரிந்தால், செய்தியைத் தட்டச்சு செய்யவும்.",
     },
     checking: "இந்தச் செய்தியைச் சரிபார்க்கிறோம்...",
     // NEEDS NATIVE REVIEW - Slice 6 (cold start).

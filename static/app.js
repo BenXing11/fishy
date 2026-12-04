@@ -17,13 +17,15 @@ import {
   replaceScreen,
   stackAt,
 } from "./nav.js";
+import { voiceActionFor, voiceLanguage, voiceModeForError } from "./voice.js";
 
-// Speak is not built yet. Flip it when that slice lands.
-const FEATURES = { photo: true, speak: false };
+// Every path is built now.
+const FEATURES = { photo: true, speak: true };
 
 const OCR_TIMEOUT_MS = 30000;
-// The server caps the confirm textarea at the same number.
-const OCR_MAX_CHARS = 2000;
+// The confirm textarea and the server both cap the text at this many
+// characters. A spoken message is cut to the same length.
+const CONFIRM_MAX_CHARS = 2000;
 const PHOTO_MAX_SIDE = 1600;
 const PHOTO_QUALITY = 0.85;
 
@@ -35,6 +37,7 @@ const SCREENS = [
   "paste",
   "checking",
   "reading",
+  "speaking",
   "confirm",
   "problem",
   "verdict",
@@ -50,6 +53,8 @@ const state = {
   checkingSlow: false,
   photoBusy: false,
   problem: null,
+  confirmOrigin: "photo",
+  voiceMode: null,
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -59,6 +64,7 @@ const screenEls = {
   paste: $("#screen-paste"),
   checking: $("#screen-checking"),
   reading: $("#screen-reading"),
+  speaking: $("#screen-speaking"),
   confirm: $("#screen-confirm"),
   problem: $("#screen-problem"),
   verdict: $("#screen-verdict"),
@@ -72,6 +78,12 @@ const checkingText = $("#screen-checking .checking");
 const checkingStop = $("#checking-stop");
 const readingStop = $("#reading-stop");
 const problemBack = $("#problem-back");
+const speakingHeading = $("#speaking-heading");
+const speakingStatus = $("#speaking-status");
+const speakingHint = $("#speaking-hint");
+const speechLive = $("#speech-live");
+const speakingAction = $("#speaking-action");
+const speakingBack = $("#speaking-back");
 const homeHeading = $("#home-heading");
 const verdictHeading = $("#verdict-heading");
 const verdictCard = $("#verdict-card");
@@ -148,6 +160,12 @@ function applyLanguage() {
 
   renderExamples();
   renderProblem();
+
+  // The confirm screen is shared by the photo and voice paths, so its heading
+  // depends on how the text arrived.
+  if (state.confirmOrigin === "voice") {
+    confirmHeading.textContent = copy.speak.confirmHeading;
+  }
 
   // A slow check is announced in the language on screen at the time.
   if (state.screen === "checking" && state.checkingSlow) {
@@ -237,6 +255,9 @@ function paint(name, focus) {
     checkingStop.focus();
   } else if (name === "reading") {
     readingStop.focus();
+  } else if (name === "speaking") {
+    speakingHeading.tabIndex = -1;
+    speakingHeading.focus();
   }
 }
 
@@ -263,10 +284,11 @@ function goBack() {
 }
 
 function onPopState(event) {
-  // A check or a photo read still running belongs to the screen we are
-  // leaving. Stop it before anything else happens.
+  // A check, a photo read, or a microphone still running belongs to the
+  // screen we are leaving. Stop it before anything else happens.
   cancelCheck();
   cancelPhotoRead();
+  cancelVoice();
 
   const index =
     event.state && Number.isInteger(event.state.index) ? event.state.index : 0;
@@ -357,7 +379,7 @@ function cancelCheck() {
   state.checking = false;
 }
 
-async function runCheck(text) {
+async function runCheck(text, { replace = false } = {}) {
   if (state.checking) {
     return;
   }
@@ -379,7 +401,7 @@ async function runCheck(text) {
 
   state.checking = true;
   state.message = trimmed;
-  show("checking");
+  show("checking", { replace });
   startSlowNotice();
 
   const run = { cancelled: false, abort: null };
@@ -566,12 +588,14 @@ async function handlePhoto(file) {
       return;
     }
 
-    const text = result.text.trim().slice(0, OCR_MAX_CHARS);
+    const text = result.text.trim().slice(0, CONFIRM_MAX_CHARS);
     if (text.length < 10) {
       showProblem({ kind: "empty" });
       return;
     }
 
+    state.confirmOrigin = "photo";
+    confirmHeading.textContent = strings().photo.confirmHeading;
     confirmText.value = text;
     confirmError.textContent = "";
     confirmError.hidden = true;
@@ -586,6 +610,174 @@ async function handlePhoto(file) {
       photoInput.value = "";
       photoRun = null;
     }
+  }
+}
+
+// ------------------------------------------------------------------- voice
+
+// The recognition object currently listening, if any.
+let voiceRun = null;
+
+function voiceSupport() {
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+
+/**
+ * Put the speaking screen into one state.
+ *
+ * The heading, the sentence and the single main button all change together, so
+ * there is never a screen with nothing to do on it.
+ */
+function showSpeaking(mode) {
+  state.voiceMode = mode;
+  const copy = strings().speak;
+
+  speechLive.textContent = "";
+  speakingHint.hidden = true;
+  speakingAction.hidden = false;
+
+  if (mode === "listening") {
+    speakingHeading.textContent = copy.heading;
+    speakingStatus.textContent = copy.listening;
+    speakingAction.textContent = copy.stop;
+    if (state.language === "ta") {
+      speakingHint.textContent = copy.tamilNote;
+      speakingHint.hidden = false;
+    }
+    return;
+  }
+
+  const messages = {
+    unsupported: [copy.cannotListen, copy.unsupported],
+    denied: [copy.cannotHear, copy.denied],
+    noLanguage: [copy.cannotHear, copy.noLanguage],
+    noSpeech: [copy.cannotHear, copy.noSpeech],
+    error: [copy.cannotHear, copy.unavailable],
+  };
+  const [heading, status] = messages[mode] || messages.error;
+
+  speakingHeading.textContent = heading;
+  speakingStatus.textContent = status;
+  speakingAction.textContent =
+    voiceActionFor(mode) === "paste" ? copy.paste : copy.retry;
+}
+
+function acceptSpeech(text) {
+  const clean = text.trim().slice(0, CONFIRM_MAX_CHARS);
+  state.message = clean;
+  state.confirmOrigin = "voice";
+  confirmHeading.textContent = strings().speak.confirmHeading;
+  confirmText.value = clean;
+  confirmError.textContent = "";
+  confirmError.hidden = true;
+  // The listening screen was a wait; the confirm screen takes its place.
+  show("confirm", { replace: true });
+}
+
+function cancelVoice() {
+  if (!voiceRun) {
+    return;
+  }
+  const run = voiceRun;
+  voiceRun = null;
+  run.cancelled = true;
+  if (run.recognition) {
+    try {
+      run.recognition.abort();
+    } catch {
+      // Already stopped.
+    }
+  }
+}
+
+function stopVoice() {
+  if (voiceRun && voiceRun.recognition) {
+    try {
+      // stop() keeps whatever was already heard; abort() would throw it away.
+      voiceRun.recognition.stop();
+    } catch {
+      // Nothing to stop.
+    }
+  }
+}
+
+function startVoice() {
+  if (voiceRun) {
+    return;
+  }
+
+  const Recognition = voiceSupport();
+  if (!Recognition) {
+    show("speaking", { replace: state.screen === "speaking" });
+    showSpeaking("unsupported");
+    return;
+  }
+
+  const run = { cancelled: false, recognition: null, heard: "", final: "", failed: false };
+  voiceRun = run;
+  show("speaking", { replace: state.screen === "speaking" });
+  showSpeaking("listening");
+
+  let recognition;
+  try {
+    recognition = new Recognition();
+  } catch {
+    voiceRun = null;
+    showSpeaking("error");
+    return;
+  }
+
+  run.recognition = recognition;
+  recognition.lang = voiceLanguage(state.language);
+  recognition.interimResults = true;
+  recognition.continuous = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onresult = (event) => {
+    let interim = "";
+    for (let index = event.resultIndex; index < event.results.length; index += 1) {
+      const result = event.results[index];
+      const text = result[0] ? result[0].transcript : "";
+      if (result.isFinal) {
+        run.final += text;
+      } else {
+        interim += text;
+      }
+    }
+    run.heard = (run.final + interim).trim();
+    speechLive.textContent = run.heard;
+  };
+
+  recognition.onerror = (event) => {
+    run.failed = true;
+    if (run.cancelled) {
+      return;
+    }
+    voiceRun = null;
+    showSpeaking(voiceModeForError(event.error));
+  };
+
+  recognition.onend = () => {
+    if (run.cancelled || run.failed || voiceRun !== run) {
+      return;
+    }
+    // Use a final result if there is one, otherwise the last interim words:
+    // losing what the person said is worse than showing an imperfect guess,
+    // and they confirm it before anything is checked.
+    const text = (run.final || run.heard).trim();
+    voiceRun = null;
+    if (text) {
+      acceptSpeech(text);
+    } else {
+      showSpeaking("noSpeech");
+    }
+  };
+
+  try {
+    recognition.start();
+  } catch {
+    voiceRun = null;
+    showSpeaking("error");
   }
 }
 
@@ -751,9 +943,20 @@ function setLanguage(language) {
   writeSetting(STORAGE_LANGUAGE, language);
   applyLanguage();
 
+  // A microphone already running would keep listening in the old language.
+  if (state.screen === "speaking") {
+    const listening = state.voiceMode === "listening";
+    cancelVoice();
+    showSpeaking(state.voiceMode || "listening");
+    if (listening) {
+      startVoice();
+    }
+    return;
+  }
+
   // The verdict is language-specific, so ask again with the same text.
   if (state.screen === "verdict" && state.message) {
-    runCheck(state.message);
+    runCheck(state.message, { replace: true });
   }
 }
 
@@ -778,6 +981,26 @@ function wireEvents() {
   $("#go-paste").addEventListener("click", () => show("paste"));
 
   $("#go-photo").addEventListener("click", () => photoInput.click());
+
+  $("#go-speak").addEventListener("click", startVoice);
+
+  speakingAction.addEventListener("click", () => {
+    const action = voiceActionFor(state.voiceMode);
+    if (action === "stop") {
+      stopVoice();
+    } else if (action === "paste") {
+      cancelVoice();
+      show("paste", { replace: true });
+    } else {
+      cancelVoice();
+      startVoice();
+    }
+  });
+
+  speakingBack.addEventListener("click", () => {
+    cancelVoice();
+    goBack();
+  });
 
   photoInput.addEventListener("change", () => {
     handlePhoto(photoInput.files && photoInput.files[0]);
@@ -831,7 +1054,10 @@ function wireEvents() {
   replayButton.addEventListener("click", speakResult);
 
   window.addEventListener("popstate", onPopState);
-  window.addEventListener("pagehide", stopSpeech);
+  window.addEventListener("pagehide", () => {
+    cancelVoice();
+    stopSpeech();
+  });
 }
 
 // -------------------------------------------------------------------- init

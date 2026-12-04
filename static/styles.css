@@ -382,6 +382,21 @@ textarea:focus-visible {
   font-weight: 600;
 }
 
+.speech-status {
+  margin: 0.5rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+/* Holds its height while empty, so the buttons below never jump. */
+.speech-live {
+  min-height: 3.5rem;
+  margin: 0.75rem 0 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 /* Verdict ---------------------------------------------------------------- */
 
 .verdict-card {
