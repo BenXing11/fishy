@@ -26,65 +26,65 @@
 
     <header class="topbar">
       <div class="settings">
-        <div class="setting">
-          <span class="setting-label" id="language-label" data-i18n="languageLabel"
-            >Language</span
+        <div
+          class="segmented"
+          role="group"
+          aria-label="Language"
+          data-i18n-aria="languageLabel"
+        >
+          <button
+            type="button"
+            class="segment"
+            data-lang="en"
+            lang="en"
+            aria-pressed="true"
           >
-          <div class="segmented" role="group" aria-labelledby="language-label">
-            <button
-              type="button"
-              class="segment"
-              data-lang="en"
-              lang="en"
-              aria-pressed="true"
-            >
-              English
-            </button>
-            <button
-              type="button"
-              class="segment"
-              data-lang="ta"
-              lang="ta"
-              aria-pressed="false"
-            >
-              தமிழ்
-            </button>
-          </div>
+            English
+          </button>
+          <button
+            type="button"
+            class="segment"
+            data-lang="ta"
+            lang="ta"
+            aria-pressed="false"
+          >
+            தமிழ்
+          </button>
         </div>
 
-        <div class="setting">
-          <span class="setting-label" id="size-label" data-i18n="textSizeLabel"
-            >Text size</span
+        <div
+          class="segmented"
+          role="group"
+          aria-label="Text size"
+          data-i18n-aria="textSizeLabel"
+        >
+          <button
+            type="button"
+            class="segment segment-a"
+            data-size="normal"
+            aria-pressed="true"
+            aria-label="Normal text size"
           >
-          <div class="segmented" role="group" aria-labelledby="size-label">
-            <button
-              type="button"
-              class="segment segment-a"
-              data-size="normal"
-              aria-pressed="true"
-              aria-label="Normal text size"
-            >
-              A
-            </button>
-            <button
-              type="button"
-              class="segment segment-a segment-a-lg"
-              data-size="large"
-              aria-pressed="false"
-              aria-label="Large text size"
-            >
-              A
-            </button>
-            <button
-              type="button"
-              class="segment segment-a segment-a-xl"
-              data-size="xlarge"
-              aria-pressed="false"
-              aria-label="Extra large text size"
-            >
-              A
-            </button>
-          </div>
+            A
+          </button>
+          <button
+            type="button"
+            class="segment segment-a segment-a-lg"
+            data-size="large"
+            aria-pressed="false"
+            aria-label="Large text size"
+          >
+            A
+          </button>
+          <button
+            type="button"
+            class="segment segment-a segment-a-xl"
+            data-size="xlarge"
+            aria-pressed="false"
+            aria-label="Extra large text size"
+          >
+            A
+          </button>
         </div>
       </div>
     </header>
@@ -95,32 +95,60 @@
         <h1 class="brand" id="home-heading">Fishy?</h1>
         <p class="tagline" data-i18n="tagline">Wait, Check First</p>
 
+        <p class="home-intro" data-i18n="home.intro">
+          Got a message that worries you?
+        </p>
+
         <div class="home-actions">
-          <button
-            type="button"
-            class="btn btn-primary btn-block btn-home"
-            id="go-paste"
-            data-i18n="home.paste"
-          >
-            Paste a message
+          <button type="button" class="btn btn-primary btn-block btn-home" id="go-paste">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="6" y="4" width="12" height="17" rx="2" />
+              <path d="M9 4h6v3H9z" />
+              <path d="M9 11h6M9 15h4" />
+            </svg>
+            <span class="btn-text">
+              <span class="btn-label" data-i18n="home.paste">Paste a message</span>
+              <span class="btn-hint" data-i18n="home.pasteHint"
+                >Copy it from WhatsApp or SMS</span
+              >
+            </span>
           </button>
+
           <button
             type="button"
             class="btn btn-primary btn-block btn-home"
             id="go-photo"
-            data-i18n="home.photo"
             hidden
           >
-            Photo
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M3 8h4l2-3h6l2 3h4v11H3z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+            <span class="btn-text">
+              <span class="btn-label" data-i18n="home.photo">Photo</span>
+              <span class="btn-hint" data-i18n="home.photoHint"
+                >Take a picture of the message</span
+              >
+            </span>
           </button>
+
           <button
             type="button"
             class="btn btn-primary btn-block btn-home"
             id="go-speak"
-            data-i18n="home.speak"
             hidden
           >
-            Speak
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0" />
+              <path d="M12 18v3" />
+            </svg>
+            <span class="btn-text">
+              <span class="btn-label" data-i18n="home.speak">Speak</span>
+              <span class="btn-hint" data-i18n="home.speakHint"
+                >Read it out to me</span
+              >
+            </span>
           </button>
         </div>
       </section>
@@ -131,6 +159,30 @@
           Paste the message
         </h1>
 
+        <div class="examples">
+          <h2
+            class="examples-title"
+            id="examples-title"
+            data-i18n="paste.examplesTitle"
+          >
+            Try an example
+          </h2>
+          <ul
+            class="example-list"
+            id="example-list"
+            aria-labelledby="examples-title"
+          ></ul>
+          <button
+            type="button"
+            class="btn btn-secondary btn-block"
+            id="examples-toggle"
+            data-i18n="paste.examplesTitle"
+            hidden
+          >
+            Try an example
+          </button>
+        </div>
+
         <form id="paste-form" novalidate>
           <label class="field-label" for="message-input" data-i18n="paste.label"
             >The message you received</label
@@ -140,8 +192,18 @@
             name="text"
             rows="8"
             maxlength="4000"
-            aria-describedby="privacy-line paste-error"
+            aria-describedby="privacy-line paste-error clipboard-note"
           ></textarea>
+
+          <button
+            type="button"
+            class="btn btn-secondary btn-block"
+            id="paste-clipboard"
+            data-i18n="paste.clipboard"
+          >
+            Paste from clipboard
+          </button>
+          <p class="hint" id="clipboard-note" role="status" hidden></p>
 
           <p class="hint" id="privacy-line" data-i18n="paste.privacy">
             Your message is sent to an online AI service to be checked. We do not
@@ -167,13 +229,6 @@
         >
           Back
         </button>
-
-        <div class="examples">
-          <h2 class="examples-title" data-i18n="paste.examplesTitle">
-            Try an example
-          </h2>
-          <ul class="example-list" id="example-list"></ul>
-        </div>
       </section>
 
       <!-- Checking -->
@@ -349,14 +404,36 @@
             <h1 id="verdict-heading" tabindex="-1"></h1>
           </div>
 
+          <p class="immediate" id="verdict-immediate" hidden></p>
+
           <div class="block" id="reason-block">
             <h2 data-i18n="verdict.why">Why</h2>
             <p id="verdict-reason"></p>
+            <ul class="flags" id="verdict-flags" hidden></ul>
           </div>
 
           <div class="block" id="next-block">
             <h2 data-i18n="verdict.next">What to do next</h2>
             <p id="verdict-next"></p>
+
+            <div class="help" id="help-block" hidden>
+              <a
+                class="btn btn-primary btn-block"
+                id="call-1930"
+                href="tel:1930"
+                data-i18n="verdict.callHelpline"
+              >
+                Call 1930 (cybercrime helpline)
+              </a>
+              <p class="help-note">
+                <span data-i18n="verdict.alreadySent"
+                  >Already sent money? Call your bank right away, then report at</span
+                >
+                <a href="https://cybercrime.gov.in" target="_blank" rel="noopener"
+                  >cybercrime.gov.in</a
+                >.
+              </p>
+            </div>
           </div>
 
           <p class="guarantee" id="verdict-guarantee" data-i18n="verdict.guarantee" hidden>
@@ -387,6 +464,15 @@
           >
             Tell my family
           </a>
+          <p
+            class="hint"
+            id="family-note"
+            data-i18n="verdict.familyNote"
+            hidden
+          >
+            This opens WhatsApp with a message ready to send.
+          </p>
+          <p class="hint" id="family-status" role="status" hidden></p>
           <button
             type="button"
             class="btn btn-primary btn-block"

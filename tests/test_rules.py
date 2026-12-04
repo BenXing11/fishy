@@ -7,6 +7,7 @@ from app import rules
 from app.combine import combine_with
 from app.rules import PATTERN_IDS, PATTERNS, check_rules, match_rules
 from app.schema import (
+    MAX_ACTION_LENGTH,
     MAX_TEXT_LENGTH,
     Language,
     Source,
@@ -52,6 +53,48 @@ def test_pattern_ids_are_unique_and_bilingual_copy_is_complete() -> None:
             assert copy.next_step
             assert "!" not in copy.reason
             assert "!" not in copy.next_step
+
+
+def test_every_dont_trust_pattern_has_an_immediate_action() -> None:
+    # The rules layer can win a dont_trust verdict on its own. Without an
+    # action here, the most serious screen would have no instruction on it.
+    for pattern in PATTERNS:
+        for copy in (pattern.en, pattern.ta):
+            if pattern.severity is Verdict.DONT_TRUST:
+                assert copy.immediate_action, pattern.id
+                assert "!" not in copy.immediate_action
+                assert len(copy.immediate_action) <= MAX_ACTION_LENGTH
+            else:
+                assert copy.immediate_action is None, pattern.id
+
+
+def test_a_rule_match_carries_its_immediate_action() -> None:
+    result = check_rules("Please share the OTP you received.", Language.EN)
+
+    assert result.verdict is Verdict.DONT_TRUST
+    assert result.immediate_action
+
+
+def test_knowledge_base_rejects_an_action_over_the_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entry = {
+        "id": "long_action",
+        "severity": "dont_trust",
+        "match": {"any": ["test"]},
+        "en": {
+            "reason": "ok",
+            "next_step": "ok",
+            "immediate_action": "x" * (MAX_ACTION_LENGTH + 1),
+        },
+        "ta": {"reason": "ok", "next_step": "ok"},
+    }
+    path = tmp_path / "kb.json"
+    path.write_text(json.dumps([entry]), encoding="utf-8")
+    monkeypatch.setattr(rules, "_KB_PATH", path)
+
+    with pytest.raises(ValueError, match="long_action.en.immediate_action"):
+        rules._load_patterns()
 
 
 def test_every_eval_pattern_id_names_a_real_rule() -> None:

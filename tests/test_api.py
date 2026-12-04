@@ -55,7 +55,15 @@ def test_check_returns_the_combined_verdict(monkeypatch: pytest.MonkeyPatch) -> 
     assert body["verdict"] == "dont_trust"
     assert body["source"] == "combined"
     assert body["language"] == "en"
-    assert set(body) == {"verdict", "reason", "next_step", "language", "source"}
+    assert set(body) == {
+        "verdict",
+        "reason",
+        "next_step",
+        "language",
+        "source",
+        "immediate_action",
+        "red_flags",
+    }
 
 
 def test_check_returns_the_fail_safe_shape(monkeypatch: pytest.MonkeyPatch) -> None:

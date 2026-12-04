@@ -17,6 +17,8 @@ def result(
     language: Language = Language.EN,
     reason: str = "reason text",
     next_step: str = "next step text",
+    immediate_action: str | None = None,
+    red_flags: list[str] | None = None,
 ) -> VerdictResult:
     return VerdictResult(
         verdict=verdict,
@@ -24,6 +26,8 @@ def result(
         next_step=next_step,
         language=language,
         source=Source.RULES,
+        immediate_action=immediate_action,
+        red_flags=red_flags or [],
     )
 
 
@@ -91,6 +95,60 @@ def test_not_sure_is_stricter_than_looks_fine() -> None:
     combined = combine(result(Verdict.NOT_SURE), result(Verdict.LOOKS_FINE))
 
     assert combined.verdict is Verdict.NOT_SURE
+
+
+def test_tie_borrows_the_model_presentation() -> None:
+    rules = result(Verdict.DONT_TRUST, reason="Rules text.")
+    llm = result(
+        Verdict.DONT_TRUST,
+        reason="LLM text.",
+        immediate_action="Hang up now.",
+        red_flags=["It names a police case.", "It asks for money."],
+    )
+
+    combined = combine(rules, llm)
+
+    assert combined.reason == "Rules text."
+    assert combined.immediate_action == "Hang up now."
+    assert combined.red_flags == ["It names a police case.", "It asks for money."]
+
+
+def test_rules_stricter_keeps_its_own_presentation() -> None:
+    rules = result(Verdict.DONT_TRUST, immediate_action="Hang up now.")
+    llm = result(
+        Verdict.BE_CAREFUL,
+        immediate_action="Be careful.",
+        red_flags=["A model flag.", "Another model flag."],
+    )
+
+    combined = combine(rules, llm)
+
+    assert combined.immediate_action == "Hang up now."
+    assert combined.red_flags == []
+
+
+def test_be_careful_keeps_flags_but_never_an_action() -> None:
+    rules = result(Verdict.BE_CAREFUL)
+    llm = result(
+        Verdict.BE_CAREFUL,
+        immediate_action="Do this now.",
+        red_flags=["One warning.", "Two warnings."],
+    )
+
+    combined = combine(rules, llm)
+
+    assert combined.immediate_action is None
+    assert combined.red_flags == ["One warning.", "Two warnings."]
+
+
+def test_looks_fine_carries_no_presentation() -> None:
+    combined = combine(
+        result(Verdict.LOOKS_FINE, immediate_action="Do this."),
+        result(Verdict.LOOKS_FINE, red_flags=["One.", "Two."]),
+    )
+
+    assert combined.immediate_action is None
+    assert combined.red_flags == []
 
 
 def test_language_survives_the_combine_step() -> None:

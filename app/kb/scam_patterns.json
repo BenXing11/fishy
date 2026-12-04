@@ -80,11 +80,13 @@
     },
     "en": {
       "reason": "It asks you to share a password, PIN, card number or one-time code.",
-      "next_step": "Do not share it with anyone. Call your bank using the number on your card."
+      "next_step": "Do not share it with anyone. Call your bank using the number on your card.",
+      "immediate_action": "Do not share it. Call your bank now."
     },
     "ta": {
       "reason": "கடவுச்சொல், PIN, கார்டு எண் அல்லது ஒரு முறை கடவுச்சொல்லைப் பகிரச் சொல்கிறது.",
-      "next_step": "அதை யாருக்கும் பகிர வேண்டாம். உங்கள் கார்டில் உள்ள எண்ணில் வங்கியை அழைக்கவும்."
+      "next_step": "அதை யாருக்கும் பகிர வேண்டாம். உங்கள் கார்டில் உள்ள எண்ணில் வங்கியை அழைக்கவும்.",
+      "immediate_action": "அதைப் பகிர வேண்டாம். இப்போது வங்கியை அழைக்கவும்."
     }
   },
   {
@@ -126,11 +128,13 @@
     },
     "en": {
       "reason": "It claims the police or a government agency is about to arrest you.",
-      "next_step": "No agency arrests people over a video call. Stop talking to them and tell someone you trust."
+      "next_step": "No agency arrests people over a video call. Stop talking to them and tell someone you trust.",
+      "immediate_action": "Hang up now. Do not pay anything."
     },
     "ta": {
       "reason": "போலீஸ் அல்லது அரசு அதிகாரி உங்களை கைது செய்யப் போவதாகக் கூறுகிறது.",
-      "next_step": "வீடியோ காலில் யாரையும் கைது செய்ய முடியாது. அவர்களுடன் பேசுவதை நிறுத்தி, நம்பிக்கையான ஒருவரிடம் சொல்லுங்கள்."
+      "next_step": "வீடியோ காலில் யாரையும் கைது செய்ய முடியாது. அவர்களுடன் பேசுவதை நிறுத்தி, நம்பிக்கையான ஒருவரிடம் சொல்லுங்கள்.",
+      "immediate_action": "இப்போதே அழைப்பைத் துண்டியுங்கள். எந்தப் பணமும் அனுப்ப வேண்டாம்."
     }
   },
   {
@@ -166,11 +170,13 @@
     },
     "en": {
       "reason": "It says you have won a lottery or a prize you did not enter for.",
-      "next_step": "Do not pay any fee to claim it. Show this message to someone you trust."
+      "next_step": "Do not pay any fee to claim it. Show this message to someone you trust.",
+      "immediate_action": "Do not pay any fee. Stop replying."
     },
     "ta": {
       "reason": "நீங்கள் சேராத லாட்டரி அல்லது பரிசை வென்றதாகக் கூறுகிறது.",
-      "next_step": "அதைப் பெற எந்தக் கட்டணமும் செலுத்த வேண்டாம். இந்தச் செய்தியை நம்பிக்கையான ஒருவரிடம் காட்டுங்கள்."
+      "next_step": "அதைப் பெற எந்தக் கட்டணமும் செலுத்த வேண்டாம். இந்தச் செய்தியை நம்பிக்கையான ஒருவரிடம் காட்டுங்கள்.",
+      "immediate_action": "எந்தக் கட்டணமும் செலுத்த வேண்டாம். பதில் அனுப்புவதை நிறுத்துங்கள்."
     }
   },
   {
@@ -194,11 +200,13 @@
     },
     "en": {
       "reason": "It says you must scan a QR code to receive money.",
-      "next_step": "A QR code only sends money, it never receives money. Do not scan it."
+      "next_step": "A QR code only sends money, it never receives money. Do not scan it.",
+      "immediate_action": "Do not scan it. Scanning only sends money."
     },
     "ta": {
       "reason": "பணம் பெற QR குறியீட்டை ஸ்கேன் செய்யச் சொல்கிறது.",
-      "next_step": "QR குறியீடு பணத்தை அனுப்பவே உதவும், பெற உதவாது. அதை ஸ்கேன் செய்ய வேண்டாம்."
+      "next_step": "QR குறியீடு பணத்தை அனுப்பவே உதவும், பெற உதவாது. அதை ஸ்கேன் செய்ய வேண்டாம்.",
+      "immediate_action": "அதை ஸ்கேன் செய்ய வேண்டாம். ஸ்கேன் செய்தால் பணம் மட்டுமே போகும்."
     }
   },
   {
@@ -223,11 +231,13 @@
     },
     "en": {
       "reason": "It says a parcel in your name was seized and contains illegal items.",
-      "next_step": "Do not pay any clearance fee. Call the courier company using its official number."
+      "next_step": "Do not pay any clearance fee. Call the courier company using its official number.",
+      "immediate_action": "Do not pay. Call the courier's official number."
     },
     "ta": {
       "reason": "உங்கள் பெயரில் உள்ள பார்சலில் சட்டவிரோதப் பொருட்கள் பறிமுதல் செய்யப்பட்டதாகக் கூறுகிறது.",
-      "next_step": "எந்த அனுமதிக் கட்டணமும் செலுத்த வேண்டாம். கூரியர் நிறுவனத்தின் அதிகாரப்பூர்வ எண்ணில் அழைக்கவும்."
+      "next_step": "எந்த அனுமதிக் கட்டணமும் செலுத்த வேண்டாம். கூரியர் நிறுவனத்தின் அதிகாரப்பூர்வ எண்ணில் அழைக்கவும்.",
+      "immediate_action": "பணம் செலுத்த வேண்டாம். கூரியரின் அதிகாரப்பூர்வ எண்ணில் அழைக்கவும்."
     }
   },
   {
@@ -261,11 +271,13 @@
     },
     "en": {
       "reason": "It threatens to share a private video or photo unless you pay.",
-      "next_step": "Do not pay. Save the message and tell someone you trust. You can report it to the police."
+      "next_step": "Do not pay. Save the message and tell someone you trust. You can report it to the police.",
+      "immediate_action": "Do not pay. Save the message and tell someone."
     },
     "ta": {
       "reason": "பணம் கொடுக்காவிட்டால் தனிப்பட்ட வீடியோ அல்லது புகைப்படத்தைப் பகிர்வதாக மிரட்டுகிறது.",
-      "next_step": "பணம் கொடுக்க வேண்டாம். செய்தியைச் சேமித்து, நம்பிக்கையான ஒருவரிடம் சொல்லுங்கள். போலீஸில் புகார் செய்யலாம்."
+      "next_step": "பணம் கொடுக்க வேண்டாம். செய்தியைச் சேமித்து, நம்பிக்கையான ஒருவரிடம் சொல்லுங்கள். போலீஸில் புகார் செய்யலாம்.",
+      "immediate_action": "பணம் செலுத்த வேண்டாம். செய்தியைச் சேமித்து ஒருவரிடம் சொல்லுங்கள்."
     }
   },
   {
@@ -328,11 +340,13 @@
     },
     "en": {
       "reason": "It claims a relative is in trouble and needs money urgently, in secret.",
-      "next_step": "Call your relative on their old number before you send anything. Do not send money."
+      "next_step": "Call your relative on their old number before you send anything. Do not send money.",
+      "immediate_action": "Call your relative first. Do not send money."
     },
     "ta": {
       "reason": "உறவினர் ஆபத்தில் இருப்பதாகக் கூறி, ரகசியமாக உடனே பணம் கேட்கிறது.",
-      "next_step": "எதையும் அனுப்பும் முன் உங்கள் உறவினரைப் பழைய எண்ணில் அழைக்கவும். பணம் அனுப்ப வேண்டாம்."
+      "next_step": "எதையும் அனுப்பும் முன் உங்கள் உறவினரைப் பழைய எண்ணில் அழைக்கவும். பணம் அனுப்ப வேண்டாம்.",
+      "immediate_action": "முதலில் உறவினரை அழைக்கவும். பணம் அனுப்ப வேண்டாம்."
     }
   },
   {
@@ -344,11 +358,13 @@
     },
     "en": {
       "reason": "It asks you to install an app file sent by message.",
-      "next_step": "Do not install it. Only install apps from the official app store."
+      "next_step": "Do not install it. Only install apps from the official app store.",
+      "immediate_action": "Do not install it. Delete the message."
     },
     "ta": {
       "reason": "செய்தி வழியாக அனுப்பப்பட்ட செயலிக் கோப்பை நிறுவச் சொல்கிறது.",
-      "next_step": "அதை நிறுவ வேண்டாம். அதிகாரப்பூர்வ செயலி கடையிலிருந்து மட்டும் செயலிகளை நிறுவுங்கள்."
+      "next_step": "அதை நிறுவ வேண்டாம். அதிகாரப்பூர்வ செயலி கடையிலிருந்து மட்டும் செயலிகளை நிறுவுங்கள்.",
+      "immediate_action": "அதை நிறுவ வேண்டாம். செய்தியை நீக்குங்கள்."
     }
   },
   {
