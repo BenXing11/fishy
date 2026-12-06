@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import time
 from pathlib import Path
 
 from fastapi import FastAPI, File, UploadFile
@@ -19,6 +20,8 @@ STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 # Without this the app's own log lines are dropped, and the only record of an
 # OCR run is uvicorn's status code. Nothing here ever logs a message or a photo.
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(message)s")
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Fishy?", version="0.1.0")
 
@@ -53,7 +56,19 @@ def health() -> dict[str, str]:
 @app.post("/check", response_model=VerdictResult | FailSafeResponse)
 def check(request: CheckRequest) -> VerdictResult | FailSafeResponse:
     """Check one message. The message is never logged or stored."""
-    return check_message(request.text, request.language)
+    started = time.perf_counter()
+    result = check_message(request.text, request.language)
+    elapsed_ms = (time.perf_counter() - started) * 1000
+
+    # A record of how the answer was reached, never what the message said.
+    outcome = result.verdict.value if isinstance(result, VerdictResult) else "could_not_check"
+    logger.info(
+        "check done: verdict=%s language=%s ms=%.0f",
+        outcome,
+        request.language.value,
+        elapsed_ms,
+    )
+    return result
 
 
 @app.post("/ocr")

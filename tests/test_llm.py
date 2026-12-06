@@ -1,5 +1,6 @@
 import json
 import logging
+import time
 import urllib.error
 
 import pytest
@@ -326,6 +327,92 @@ def test_user_text_is_never_logged(monkeypatch: pytest.MonkeyPatch, caplog: pyte
     assert secret not in caplog.text
     assert "123456789" not in caplog.text
     assert "app.llm" in caplog.text
+
+
+def test_chain_uses_one_bounded_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_CHAIN", "groq:openai/gpt-oss-120b")
+    monkeypatch.setattr(llm, "TOTAL_DEADLINE_SECONDS", 2.0)
+    monkeypatch.setattr(llm, "STEP_TIMEOUT_SECONDS", 1.5)
+    seen: dict[str, float] = {}
+
+    def fake_post(url: str, headers: dict[str, str], body: dict[str, object], timeout: float) -> dict[str, object]:
+        seen["timeout"] = timeout
+        return groq_reply(json.dumps(VALID))
+
+    monkeypatch.setattr(llm, "_post_json", fake_post)
+
+    llm.check_llm("Share your OTP now.", Language.EN)
+
+    assert 0 < seen["timeout"] <= 1.5
+
+
+def test_slow_first_step_is_hedged_and_a_faster_step_wins(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LLM_CHAIN", "groq:openai/gpt-oss-120b,gemini:gemini-3.7-flash")
+    monkeypatch.setattr(llm, "HEDGE_DELAY_SECONDS", 0.05)
+    monkeypatch.setattr(llm, "TOTAL_DEADLINE_SECONDS", 2.0)
+    monkeypatch.setattr(llm, "STEP_TIMEOUT_SECONDS", 2.0)
+    slow = {"verdict": "looks_fine", "reason": "No warning signs found.", "next_step": "Still not a guarantee."}
+
+    def fake_post(url: str, headers: dict[str, str], body: dict[str, object], timeout: float) -> dict[str, object]:
+        if url == llm.GROQ_URL:
+            time.sleep(0.6)
+            return groq_reply(json.dumps(slow))
+        return gemini_reply(json.dumps(VALID))
+
+    monkeypatch.setattr(llm, "_post_json", fake_post)
+
+    started = time.monotonic()
+    result = llm.check_llm("Share your OTP now.", Language.EN)
+    elapsed = time.monotonic() - started
+
+    assert isinstance(result, VerdictResult)
+    assert result.verdict is Verdict.DONT_TRUST
+    assert elapsed < 0.45
+
+
+def test_deadline_exhaustion_returns_fail_safe(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_CHAIN", "groq:openai/gpt-oss-120b")
+    monkeypatch.setattr(llm, "TOTAL_DEADLINE_SECONDS", 0.15)
+    monkeypatch.setattr(llm, "STEP_TIMEOUT_SECONDS", 2.0)
+
+    def fake_post(url: str, headers: dict[str, str], body: dict[str, object], timeout: float) -> dict[str, object]:
+        time.sleep(0.5)
+        return groq_reply(json.dumps(VALID))
+
+    monkeypatch.setattr(llm, "_post_json", fake_post)
+
+    started = time.monotonic()
+    result = llm.check_llm("Share your OTP now.", Language.TA)
+    elapsed = time.monotonic() - started
+
+    assert isinstance(result, FailSafeResponse)
+    assert result.language is Language.TA
+    assert elapsed < 0.45
+
+
+def test_a_failed_step_hands_over_without_waiting_for_the_hedge(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LLM_CHAIN", "groq:openai/gpt-oss-120b,gemini:gemini-3.7-flash")
+    monkeypatch.setattr(llm, "HEDGE_DELAY_SECONDS", 0.5)
+    monkeypatch.setattr(llm, "TOTAL_DEADLINE_SECONDS", 2.0)
+
+    def fake_post(url: str, headers: dict[str, str], body: dict[str, object], timeout: float) -> dict[str, object]:
+        if url == llm.GROQ_URL:
+            raise http_error(500)
+        return gemini_reply(json.dumps(VALID))
+
+    monkeypatch.setattr(llm, "_post_json", fake_post)
+
+    started = time.monotonic()
+    result = llm.check_llm("Share your OTP now.", Language.EN)
+    elapsed = time.monotonic() - started
+
+    assert isinstance(result, VerdictResult)
+    assert result.verdict is Verdict.DONT_TRUST
+    assert elapsed < 0.4
 
 
 def test_language_is_set_by_server_not_model(monkeypatch: pytest.MonkeyPatch) -> None:

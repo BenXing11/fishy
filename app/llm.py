@@ -9,9 +9,16 @@ Providers are tried in the order given by LLM_CHAIN, for example:
 
     LLM_CHAIN=groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b,gemini:gemini-3.7-flash
 
+One check has ONE deadline (TOTAL_DEADLINE_SECONDS), not one timeout per
+provider. The first step starts alone; if it has not answered after
+HEDGE_DELAY_SECONDS the next step starts in parallel, and so on. Whichever
+answers first with a valid verdict wins, so a slow provider costs a little
+latency instead of the whole budget. A failed step hands its slot to the next
+one immediately.
+
 A step is skipped when its key is missing, and skipped on timeout, 429, 5xx, a
-transport error, or output that fails validation. If every step fails the caller
-gets FailSafeResponse, never a guess.
+transport error, or output that fails validation. If every step fails, or the
+deadline passes, the caller gets FailSafeResponse, never a guess.
 """
 
 from __future__ import annotations
@@ -19,8 +26,10 @@ from __future__ import annotations
 import json
 import logging
 import os
+import time
 import urllib.error
 import urllib.request
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from typing import Callable
 
@@ -48,7 +57,18 @@ END = "<<<MESSAGE_END>>>"
 MAX_INPUT_CHARS = 4000
 # gpt-oss is a reasoning model: reasoning tokens count against this budget.
 MAX_COMPLETION_TOKENS = 1200
-TIMEOUT_SECONDS = 20.0
+
+# One check, one budget. Someone waiting for a safety answer gives up sooner
+# than a batch job, and a provider that never answers must not hold the screen.
+TOTAL_DEADLINE_SECONDS = 6.0
+# No single step may eat the whole budget. This is the socket timeout too, so a
+# step cannot outlive it by much even if the chain has already given up.
+STEP_TIMEOUT_SECONDS = 4.0
+# How long the first step gets alone before the next one starts in parallel.
+HEDGE_DELAY_SECONDS = 0.8
+# More than this is not worth doing to one person's message.
+MAX_PARALLEL_STEPS = 4
+
 USER_AGENT = "fishy/0.1"
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
@@ -239,45 +259,136 @@ def _parse_payload(raw: str) -> VerdictPayload:
         raise BadResponse(f"model output failed validation ({exc.error_count()} errors)") from exc
 
 
+class _StepFailed(Exception):
+    """One provider did not produce a usable verdict. The chain tries the next."""
+
+
+def _usable_steps() -> tuple[ChainStep, ...]:
+    """The chain with missing keys and unknown providers filtered out."""
+    steps: list[ChainStep] = []
+    for step in parse_chain():
+        if _api_key(step.provider) is None:
+            logger.warning("llm step skipped: %s reason=no_key", step)
+            continue
+        if step.provider not in _CALLERS:
+            logger.warning("llm step skipped: %s reason=unknown_provider", step)
+            continue
+        steps.append(step)
+    return tuple(steps)
+
+
+def _attempt(
+    step: ChainStep,
+    system: str,
+    user: str,
+    timeout: float,
+    language: Language,
+) -> VerdictResult:
+    """Run one provider to a validated verdict, or raise _StepFailed.
+
+    This runs on a worker thread. Everything it touches is read-only, and it
+    never logs the message it was given.
+    """
+    key = _api_key(step.provider)
+    caller = _CALLERS[step.provider]
+    if key is None:  # A key could have been removed after the step was chosen.
+        logger.warning("llm step skipped: %s reason=no_key", step)
+        raise _StepFailed
+    try:
+        raw = caller(step, system, user, timeout, key)
+        payload = _parse_payload(raw)
+    except urllib.error.HTTPError as exc:
+        logger.warning("llm step failed: %s status=%s", step, exc.code)
+        raise _StepFailed from exc
+    except (urllib.error.URLError, TimeoutError, OSError):
+        logger.warning("llm step failed: %s reason=network", step)
+        raise _StepFailed
+    except (BadResponse, ValueError):
+        logger.warning("llm step failed: %s reason=invalid_output", step)
+        raise _StepFailed
+    return VerdictResult(
+        verdict=payload.verdict,
+        reason=payload.reason,
+        next_step=payload.next_step,
+        language=language,
+        source=Source.LLM,
+    )
+
+
 def check_llm(text: str, language: Language) -> VerdictResult | FailSafeResponse:
-    """Try each provider in order. Return the first valid verdict, or fail safe."""
+    """Race the chain under one deadline. Return the first valid verdict."""
     language = Language(language)
     if not text.strip():
         logger.warning("llm skipped: empty message")
         return FailSafeResponse(language=language)
 
     user_message = build_user_message(text, language)
-    steps = parse_chain()
+    steps = _usable_steps()
+    if not steps:
+        logger.warning("llm chain exhausted: 0 step(s)")
+        return FailSafeResponse(language=language)
 
-    for step in steps:
-        key = _api_key(step.provider)
-        if key is None:
-            logger.warning("llm step skipped: %s reason=no_key", step)
-            continue
-        caller = _CALLERS.get(step.provider)
-        if caller is None:
-            logger.warning("llm step skipped: %s reason=unknown_provider", step)
-            continue
-        try:
-            raw = caller(step, SYSTEM_PROMPT, user_message, TIMEOUT_SECONDS, key)
-            payload = _parse_payload(raw)
-        except urllib.error.HTTPError as exc:
-            logger.warning("llm step failed: %s status=%s", step, exc.code)
-            continue
-        except (urllib.error.URLError, TimeoutError, OSError):
-            logger.warning("llm step failed: %s reason=network", step)
-            continue
-        except (BadResponse, ValueError):
-            logger.warning("llm step failed: %s reason=invalid_output", step)
-            continue
-        logger.info("llm step answered: %s", step)
-        return VerdictResult(
-            verdict=payload.verdict,
-            reason=payload.reason,
-            next_step=payload.next_step,
-            language=language,
-            source=Source.LLM,
-        )
+    start = time.monotonic()
+    deadline = start + TOTAL_DEADLINE_SECONDS
+    pending: dict[Future[VerdictResult], ChainStep] = {}
+    next_step = 0
+
+    executor = ThreadPoolExecutor(
+        max_workers=min(len(steps), MAX_PARALLEL_STEPS),
+        thread_name_prefix="fishy-llm",
+    )
+    try:
+        while True:
+            now = time.monotonic()
+
+            # Start the next step when its hedge time has come. While nothing
+            # is running (early failures) the next step starts immediately.
+            while next_step < len(steps) and now < deadline:
+                if pending and now < start + next_step * HEDGE_DELAY_SECONDS:
+                    break
+                timeout = min(STEP_TIMEOUT_SECONDS, deadline - now)
+                if timeout <= 0:
+                    break
+                step = steps[next_step]
+                next_step += 1
+                pending[executor.submit(
+                    _attempt, step, SYSTEM_PROMPT, user_message, timeout, language
+                )] = step
+                now = time.monotonic()
+
+            if not pending:
+                break
+
+            if next_step < len(steps):
+                wake_at = min(
+                    start + next_step * HEDGE_DELAY_SECONDS, deadline
+                )
+            else:
+                wake_at = deadline
+            done, _ = wait(
+                pending,
+                timeout=max(0.0, wake_at - time.monotonic()),
+                return_when=FIRST_COMPLETED,
+            )
+
+            for future in done:
+                step = pending.pop(future)
+                try:
+                    result = future.result()
+                except _StepFailed:
+                    continue
+                except Exception:  # A provider bug must not escape as a 500.
+                    logger.warning("llm step failed: %s reason=unexpected", step)
+                    continue
+                # Logged here, not in the worker: only the winner is the answer.
+                logger.info("llm step answered: %s", step)
+                return result
+
+            if time.monotonic() >= deadline:
+                break
+    finally:
+        # Never wait for a hung provider: the caller already has its answer.
+        executor.shutdown(wait=False, cancel_futures=True)
 
     logger.warning("llm chain exhausted: %s step(s)", len(steps))
     return FailSafeResponse(language=language)

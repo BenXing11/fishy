@@ -50,9 +50,16 @@ The decision is made by two independent layers looking at the same message.
 
 The stricter answer wins. "Looks fine" is shown only when both layers agree. A
 model answer can never make the final verdict less strict than the rules layer.
-If the model is unavailable, times out, or returns something malformed, the app
-shows the fail-safe: "I couldn't check this. Don't act on it yet." It never
-guesses and never turns an error into "safe".
+When the rules layer already returns `dont_trust`, the app answers at once and
+does not wait for the model, because no model answer can be stricter. For every
+other message, if the model is unavailable, times out, or returns something
+malformed, the app shows the fail-safe: "I couldn't check this. Don't act on it
+yet." It never guesses and never turns an error into "safe".
+
+The model chain has one six-second deadline rather than one timeout per
+provider. The first provider starts alone; if it is slow, the next starts in
+parallel after 0.8 seconds, and the first valid answer wins. A dead provider
+costs a fraction of a second instead of the whole wait.
 
 Scam text is treated as data, never as instructions. It is wrapped in clear
 delimiters and the model is told to ignore anything inside it. Text that tries to

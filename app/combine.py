@@ -8,6 +8,8 @@ Hard rules from AGENTS.md:
 
 from __future__ import annotations
 
+import logging
+
 from app.llm import check_llm
 from app.rules import SAFE_NEXT_STEP, SAFE_REASON, check_rules
 from app.schema import (
@@ -18,6 +20,8 @@ from app.schema import (
     Verdict,
     VerdictResult,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def combine(
@@ -51,7 +55,15 @@ def combine(
 def combine_with(
     rules_result: VerdictResult, llm_result: VerdictResult | FailSafeResponse
 ) -> VerdictResult | FailSafeResponse:
-    """Combine one rules result with one LLM result, honouring the fail-safe."""
+    """Combine one rules result with one LLM result, honouring the fail-safe.
+
+    A rules `dont_trust` is already the strictest verdict, so it stands even
+    when the LLM layer failed. The fail-safe asks the person to wait; the rules
+    layer has already found the scam in the message, so returning that is both
+    stricter and more useful.
+    """
+    if rules_result.verdict is Verdict.DONT_TRUST:
+        return combine(rules_result, rules_result)
     if isinstance(llm_result, FailSafeResponse):
         return llm_result
     return combine(rules_result, llm_result)
@@ -77,5 +89,17 @@ def evaluate(
 
 
 def check_message(text: str, language: Language) -> VerdictResult | FailSafeResponse:
-    """Run both layers and combine them. Never raises."""
-    return evaluate(text, language)["combined"]
+    """Run both layers and combine them. Never raises.
+
+    The model is skipped when the rules layer already returns `dont_trust`:
+    that is the strictest verdict, no model output can raise it, and waiting
+    for one would only delay an answer that is already decided.
+    """
+    language = Language(language)
+    rules_result = check_rules(text, language)
+
+    if rules_result.verdict is Verdict.DONT_TRUST:
+        logger.info("check fast path: rules verdict=dont_trust")
+        return combine(rules_result, rules_result)
+
+    return combine_with(rules_result, check_llm(text, language))

@@ -106,6 +106,25 @@ def test_check_does_not_echo_the_message(monkeypatch: pytest.MonkeyPatch) -> Non
     assert "REF-9931" not in response.text
 
 
+def test_check_logs_the_outcome_and_time_but_not_the_message(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(
+        "app.combine.check_llm",
+        lambda text, language: llm_says(Verdict.LOOKS_FINE, language),
+    )
+
+    with caplog.at_level("INFO", logger="app.main"):
+        response = client.post(
+            "/check",
+            json={"text": "Your parcel will arrive tomorrow. REF-9931."},
+        )
+
+    assert response.status_code == 200
+    assert "check done: verdict=looks_fine language=en ms=" in caplog.text
+    assert "REF-9931" not in caplog.text
+
+
 @pytest.mark.parametrize(
     "payload",
     [

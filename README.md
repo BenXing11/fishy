@@ -48,9 +48,12 @@ Two independent layers look at the same message.
 2. **Model layer.** One call to the LLM, which must return a fixed JSON shape.
    Anything that does not validate is thrown away.
 
-The stricter answer wins. "Looks fine" is shown only when both layers agree. If
-the model is unavailable, or its answer is malformed, the app shows the
-fail-safe: "I couldn't check this. Don't act on it yet."
+The stricter answer wins. "Looks fine" is shown only when both layers agree.
+When the rules layer already finds a clear scam, the app answers immediately
+and does not wait for the model: that verdict is already the strictest one, so
+a model answer cannot change it. For every other message, if the model is
+unavailable or its answer is malformed, the app shows the fail-safe:
+"I couldn't check this. Don't act on it yet."
 
 The message is treated as data, never as instructions. It is wrapped in markers,
 and the model is told to ignore anything inside it. Text that tries to talk to
@@ -134,8 +137,11 @@ Configuration is read from environment variables only; there is no `.env` file.
 - `LLM_CHAIN` — the order to try. Default:
   `groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b,gemini:gemini-3.7-flash`.
 
-A step with no key is skipped. If every step fails you get the fail-safe, never
-a guess.
+The whole chain shares one six-second deadline. The first provider starts alone;
+after 0.8 seconds the next one starts in parallel, and the first valid answer
+wins. A step with no key is skipped. If every step fails, or the deadline
+passes, you get the fail-safe, never a guess. A clear scam found by the rules
+layer is answered without the model and cannot become a fail-safe.
 
 Endpoints: `GET /health`, `POST /check` (JSON
 `{"text": "...", "language": "en" | "ta"}`), `POST /ocr` (one image file, up to
