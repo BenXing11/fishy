@@ -33,6 +33,7 @@
   --text: #14181f;
   --muted: #3f4753;
   --border: #6b7280;
+  --hairline: #e3e6ea;
   --primary: #16324f;
   --primary-text: #ffffff;
   --focus: #0b4f6c;
@@ -40,11 +41,8 @@
   --dont-trust: #8a1c1c;
   --dont-trust-bg: #fdecec;
   --be-careful: #6b3d00;
-  --be-careful-bg: #fff4e0;
   --looks-fine: #14532d;
-  --looks-fine-bg: #e9f6ec;
   --not-sure: #2b3a55;
-  --not-sure-bg: #eef1f7;
 
   --font-en: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
     Arial, sans-serif;
@@ -138,29 +136,32 @@ h1[tabindex="-1"]:focus-visible {
 
 /* Top bar ---------------------------------------------------------------- */
 
+/* A quiet rule, not a band: the bar must never compete with the answer. */
 .topbar {
   background: var(--surface);
-  border-bottom: 2px solid var(--border);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .settings {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem 1.5rem;
-  align-items: flex-end;
+  gap: 0.5rem 1rem;
+  align-items: center;
   max-width: 42rem;
   margin: 0 auto;
-  padding: 0.75rem 1rem;
+  padding: 0.5rem 1rem;
 }
 
 .setting {
   display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .setting-label {
   color: var(--muted);
+  font-size: 0.9rem;
   font-weight: 600;
 }
 
@@ -172,13 +173,14 @@ h1[tabindex="-1"]:focus-visible {
 .segment {
   min-height: var(--target);
   min-width: var(--target);
-  padding: 0.4rem 0.9rem;
+  padding: 0.25rem 0.8rem;
   font: inherit;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text);
   background: var(--surface);
-  border: 2px solid var(--text);
-  border-radius: 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
   cursor: pointer;
 }
 
@@ -248,7 +250,7 @@ h1[tabindex="-1"]:focus-visible {
 
 .btn-secondary {
   background: var(--surface);
-  border-color: var(--text);
+  border: 1px solid var(--border);
   color: var(--text);
 }
 
@@ -398,24 +400,23 @@ textarea:focus-visible {
 /* Verdict ---------------------------------------------------------------- */
 
 .verdict-card {
-  padding: 1rem;
-  background: var(--surface);
-  border: 2px solid var(--border);
-  border-radius: var(--radius);
+  padding: 0;
+  background: none;
+  border: 0;
 }
 
 .verdict-head {
   display: flex;
-  gap: 0.75rem;
+  gap: 0.9rem;
   align-items: flex-start;
-  margin-bottom: 1rem;
+  margin-bottom: 2rem;
 }
 
 .verdict-icon {
   flex: 0 0 auto;
-  width: 2.5rem;
-  height: 2.5rem;
-  margin-top: 0.15rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-top: 0.1rem;
 }
 
 .verdict-icon svg {
@@ -435,40 +436,19 @@ textarea:focus-visible {
 
 .verdict-head h1 {
   margin: 0;
-  font-size: 1.5rem;
-}
-
-.verdict-card[data-verdict="dont_trust"] {
-  background: var(--dont-trust-bg);
-  border-color: var(--dont-trust);
+  font-size: 1.6rem;
 }
 
 .verdict-card[data-verdict="dont_trust"] .verdict-head {
   color: var(--dont-trust);
 }
 
-.verdict-card[data-verdict="be_careful"] {
-  background: var(--be-careful-bg);
-  border-color: var(--be-careful);
-}
-
 .verdict-card[data-verdict="be_careful"] .verdict-head {
   color: var(--be-careful);
 }
 
-.verdict-card[data-verdict="looks_fine"] {
-  background: var(--looks-fine-bg);
-  border-color: var(--looks-fine);
-}
-
 .verdict-card[data-verdict="looks_fine"] .verdict-head {
   color: var(--looks-fine);
-}
-
-.verdict-card[data-verdict="not_sure"],
-.verdict-card[data-verdict="failsafe"] {
-  background: var(--not-sure-bg);
-  border-color: var(--not-sure);
 }
 
 .verdict-card[data-verdict="not_sure"] .verdict-head,
@@ -477,42 +457,42 @@ textarea:focus-visible {
 }
 
 .block {
-  margin-top: 1rem;
+  margin-top: 1.75rem;
 }
 
 .block h2 {
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.35rem;
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
+/* The answer is read, so the text stays dark and keeps room between lines. */
 .block p {
+  color: var(--text);
   font-size: 1.1rem;
+  line-height: 1.65;
 }
 
 .guarantee {
-  margin-top: 1rem;
-  padding: 0.75rem;
-  background: var(--surface);
-  border: 2px solid var(--looks-fine);
-  border-radius: var(--radius);
+  margin-top: 1.5rem;
+  color: var(--muted);
+  font-weight: 600;
 }
 
 .voice-notice {
-  margin-top: 1rem;
-  padding: 0.75rem;
-  background: var(--surface);
-  border: 2px solid var(--text);
-  border-radius: var(--radius);
+  margin-top: 1.5rem;
   font-weight: 600;
 }
 
 #replay {
-  margin-top: 1.25rem;
+  margin-top: 2rem;
 }
 
 .verdict-actions {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1rem;
   margin-top: 1rem;
 }
 
@@ -521,6 +501,11 @@ textarea:focus-visible {
 @media (min-width: 40rem) {
   .container {
     padding: 2rem 1.5rem 4rem;
+  }
+
+  /* The bar must share the page's content edges, so it pads like the body. */
+  .settings {
+    padding: 0.5rem 1.5rem;
   }
 
   .example-list {
