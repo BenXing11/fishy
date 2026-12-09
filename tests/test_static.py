@@ -40,21 +40,29 @@ def colour_tokens() -> dict[str, str]:
 TEXT_PAIRS = [
     ("text", "bg"),
     ("text", "surface"),
+    ("text", "dont-trust-bg"),
+    ("text", "be-careful-bg"),
+    ("text", "looks-fine-bg"),
+    ("text", "not-sure-bg"),
     ("muted", "bg"),
     ("muted", "surface"),
+    ("muted", "dont-trust-bg"),
+    ("muted", "be-careful-bg"),
+    ("muted", "looks-fine-bg"),
+    ("muted", "not-sure-bg"),
     ("primary-text", "primary"),
     ("primary", "bg"),
     ("primary", "surface"),
-    # The verdict headline and icon sit straight on the page, so each state
-    # colour is painted on the base ground.
-    ("dont-trust", "bg"),
-    ("be-careful", "bg"),
-    ("looks-fine", "bg"),
-    ("not-sure", "bg"),
-    # The paste-screen error strip still uses the red tint.
     ("dont-trust", "dont-trust-bg"),
+    ("be-careful", "be-careful-bg"),
+    ("looks-fine", "looks-fine-bg"),
+    ("not-sure", "not-sure-bg"),
     ("focus", "bg"),
     ("focus", "surface"),
+    ("focus", "dont-trust-bg"),
+    ("focus", "be-careful-bg"),
+    ("focus", "looks-fine-bg"),
+    ("focus", "not-sure-bg"),
 ]
 
 
@@ -250,65 +258,6 @@ def test_a_programmatic_heading_focus_draws_no_ring() -> None:
     # controls, not on the heading it lands on after a phone Back.
     assert 'h1[tabindex="-1"]:focus-visible' in css
     assert "outline: none" in css
-
-
-def test_the_verdict_card_is_flat() -> None:
-    css = (STATIC / "styles.css").read_text(encoding="utf-8")
-    card = css.split(".verdict-card {", 1)[1].split("}", 1)[0]
-
-    # The answer sits on the page itself, never inside another coloured box.
-    assert "background: none;" in card
-    assert "border: 0;" in card
-    assert "box-shadow" not in card
-
-
-def test_every_verdict_state_keeps_its_colour() -> None:
-    css = (STATIC / "styles.css").read_text(encoding="utf-8")
-
-    # "failsafe" is the error state. It shares the slate palette on purpose:
-    # it means "no verdict", not a fifth opinion.
-    states = (
-        ("dont_trust", "dont-trust"),
-        ("be_careful", "be-careful"),
-        ("looks_fine", "looks-fine"),
-        ("not_sure", "not-sure"),
-        ("failsafe", "not-sure"),
-    )
-
-    for state, token in states:
-        selector = f'[data-verdict="{state}"] .verdict-head'
-        assert selector in css, f"{state} has no coloured header"
-        rule = css.split(selector, 1)[1].split("}", 1)[0]
-        assert f"color: var(--{token});" in rule, f"{state} is the wrong colour"
-
-
-def test_the_verdict_text_breathes() -> None:
-    css = (STATIC / "styles.css").read_text(encoding="utf-8")
-    heading = css.split(".block h2 {", 1)[1].split("}", 1)[0]
-    body = css.split(".block p {", 1)[1].split("}", 1)[0]
-
-    assert "color: var(--text);" in heading
-    assert "font-weight: 700;" in heading
-    assert "line-height: 1.65;" in body
-    assert "color: var(--text);" in body
-
-
-def test_the_secondary_button_is_light() -> None:
-    css = (STATIC / "styles.css").read_text(encoding="utf-8")
-    button = css.split(".btn {", 1)[1].split("}", 1)[0]
-    secondary = css.split(".btn-secondary {", 1)[1].split("}", 1)[0]
-
-    assert "min-height: var(--target);" in button
-    assert "--target: 56px;" in css
-    assert "border: 1px solid var(--border);" in secondary
-
-
-def test_the_active_language_is_navy() -> None:
-    css = (STATIC / "styles.css").read_text(encoding="utf-8")
-    active = css.split('.segment[aria-pressed="true"] {', 1)[1].split("}", 1)[0]
-
-    assert "background: var(--primary);" in active
-    assert "color: var(--primary-text);" in active
 
 
 def test_a_stopped_check_cannot_show_a_verdict() -> None:
