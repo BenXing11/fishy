@@ -240,6 +240,26 @@ def test_navigation_uses_real_history_entries() -> None:
     assert "export function canGoBack" in nav
 
 
+def test_returning_home_clears_the_message_fields() -> None:
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+    paint = source.split("function paint(", 1)[1].split("function show(", 1)[0]
+    home = paint.split('if (name === "home") {', 1)[1].split("}", 1)[0]
+
+    # The phone's Back key repaints home, so no text may survive there.
+    assert 'messageInput.value = ""' in home
+    assert 'confirmText.value = ""' in home
+    assert "clearError()" in home
+
+
+def test_a_programmatic_heading_focus_draws_no_ring() -> None:
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+
+    # paint() focuses a heading for screen readers. The control ring belongs on
+    # controls, not on the heading it lands on after a phone Back.
+    assert 'h1[tabindex="-1"]:focus-visible' in css
+    assert "outline: none" in css
+
+
 def test_a_stopped_check_cannot_show_a_verdict() -> None:
     source = (STATIC / "app.js").read_text(encoding="utf-8")
 

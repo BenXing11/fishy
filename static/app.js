@@ -221,6 +221,16 @@ function paint(name, focus) {
     screenEls[key].hidden = key !== name;
   });
 
+  if (name === "home") {
+    // Coming back to the start is a fresh start: neither message field keeps
+    // the last text, whether Back came from the phone or the screen.
+    messageInput.value = "";
+    confirmText.value = "";
+    clearError();
+    confirmError.textContent = "";
+    confirmError.hidden = true;
+  }
+
   if (!focus) {
     return;
   }

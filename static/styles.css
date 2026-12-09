@@ -114,6 +114,13 @@ a {
   outline-offset: 2px;
 }
 
+/* paint() moves focus to a heading so a screen reader announces the new
+   screen. A heading is not a control, so it never draws the control ring. */
+h1[tabindex="-1"]:focus,
+h1[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 .skip-link {
   position: absolute;
   left: -9999px;
