@@ -1,6 +1,11 @@
 // All user-facing copy lives here. Nothing else in the app invents text.
 //
-// The Tamil block is a first draft and NEEDS NATIVE REVIEW before launch.
+// English is the maintained copy. Tamil is FROZEN: it ships as-is, it is NOT
+// native-reviewed, and it is not retranslated as part of normal work. Do not
+// edit the ta block without a native speaker.
+//
+// New copy ships in English only, marked with a TODO. A key that is missing or
+// blank in ta resolves to English in stringsFor(), so Tamil never goes blank.
 // Keep strings short: they are read aloud to older adults.
 
 export const STRINGS = {
@@ -111,7 +116,8 @@ export const STRINGS = {
       'I got this message and the app says do not trust it. Here is the message: "{text}" Please help me check it.',
   },
 
-  // NEEDS NATIVE REVIEW - every string below is a draft translation.
+  // FROZEN - shipped as-is and not native-reviewed. Do not edit or retranslate.
+  // New keys go in en only; they resolve here through the English fallback.
   ta: {
     tagline: "முதலில் சரிபாருங்கள்",
     skipToContent: "உள்ளடக்கத்திற்குச் செல்லவும்",
@@ -213,7 +219,7 @@ export const STRINGS = {
       labels: {
         dont_trust: "இதை நம்ப வேண்டாம்",
         be_careful: "கவனமாக இருங்கள்",
-        looks_fine: "எச்சரிக்கை அறிகுறிகள் எதுவும் இல்லை",
+        looks_fine: "எச்சரிக்கை அறிகுறிகள் எதுவும் கிடைக்கவில்லை",
         not_sure: "உறுதியாகத் தெரியவில்லை - நம்பிக்கையான ஒருவரிடம் கேளுங்கள்",
       },
       guarantee:
@@ -230,6 +236,35 @@ export const STRINGS = {
   },
 };
 
+function isPlainObject(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+// A key that is missing or blank in the selected language resolves to English.
+// A missing key must never reach the screen as undefined, and never leave an
+// empty line. Arrays (the paste examples) are taken whole, never merged.
+function withFallback(base, overrides) {
+  if (!isPlainObject(overrides)) {
+    return base;
+  }
+
+  const merged = { ...base };
+  for (const [key, value] of Object.entries(overrides)) {
+    if (isPlainObject(value)) {
+      merged[key] = withFallback(isPlainObject(base[key]) ? base[key] : {}, value);
+    } else if (typeof value === "string" && value.trim() === "") {
+      continue;
+    } else if (value !== undefined && value !== null) {
+      merged[key] = value;
+    }
+  }
+  return merged;
+}
+
 export function stringsFor(language) {
-  return STRINGS[language] || STRINGS.en;
+  const selected = STRINGS[language];
+  if (!selected || language === "en") {
+    return STRINGS.en;
+  }
+  return withFallback(STRINGS.en, selected);
 }

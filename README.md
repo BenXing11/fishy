@@ -71,6 +71,29 @@ for it.
   gives a worse answer, and the app says so.
 - It is not legal, financial or medical advice.
 
+## Languages
+
+English is the maintained copy. Tamil ships as-is and is **frozen**: it has not
+been reviewed by a native speaker, and it will not be retranslated as part of
+normal work. Treat the `ta` block in `static/i18n.js` as read-only.
+
+New copy is written in English only and marked with a `TODO`. A Tamil key that
+is missing or blank falls back to English at runtime, so no screen ever renders
+an empty line or the word "undefined". The language toggle, the saved language
+and the Tamil string table stay in the build.
+
+Known Tamil issues, recorded and deliberately not fixed:
+
+- The "stop" controls use the informal singular (`நிறுத்து`) while the rest of
+  the copy uses the polite plural.
+- The debit example says "from your account 4321" where English says "account
+  ending 4321".
+- The tagline drops "Wait": `முதலில் சரிபாருங்கள்` is "Check first".
+- "Act on the message" is rendered literally (`அந்தச் செய்தியின் மேல் … செய்ய
+  வேண்டாம்`) in the photo failure note and the offline page.
+- The voice note "Tamil listening is not available on this phone" is literal and
+  awkward.
+
 ## Evaluation
 
 The test set is 64 synthetic messages: 42 dev and 22 holdout, in English and

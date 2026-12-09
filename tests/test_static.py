@@ -1,5 +1,7 @@
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -344,6 +346,112 @@ def test_every_ocr_error_code_has_a_sentence_in_both_languages() -> None:
     }
 
     assert server_codes <= keys, f"no sentence for {sorted(server_codes - keys)}"
+
+
+NODE = shutil.which("node")
+
+
+def test_a_missing_tamil_string_falls_back_to_english() -> None:
+    # Run the real module, not a copy of its rules: this is the path the
+    # browser takes when a Tamil key is absent.
+    if NODE is None:
+        pytest.skip("node is not installed; the string fallback needs it")
+
+    script = """
+import fs from "node:fs";
+const source = fs.readFileSync(__I18N_PATH__, "utf8");
+const module_ = await import(
+  "data:text/javascript;base64," + Buffer.from(source).toString("base64")
+);
+const { STRINGS, stringsFor } = module_;
+
+const missing = [];
+const walk = (english, tamil, prefix) => {
+  for (const key of Object.keys(english)) {
+    if (!(key in tamil)) missing.push(prefix + key);
+    const a = english[key];
+    const b = tamil[key];
+    if (
+      a && typeof a === "object" && !Array.isArray(a) &&
+      b && typeof b === "object" && !Array.isArray(b)
+    ) {
+      walk(a, b, prefix + key + ".");
+    }
+  }
+};
+walk(STRINGS.en, STRINGS.ta, "");
+
+const merged = stringsFor("ta");
+const undefinedKeys = [];
+const scan = (node, prefix) => {
+  for (const [key, value] of Object.entries(node)) {
+    if (value === undefined) undefinedKeys.push(prefix + key);
+    else if (value && typeof value === "object" && !Array.isArray(value)) {
+      scan(value, prefix + key + ".");
+    }
+  }
+};
+scan(merged, "");
+
+delete STRINGS.ta.paste.empty;
+const afterDelete = stringsFor("ta").paste.empty;
+STRINGS.ta.paste.empty = "   ";
+const afterBlank = stringsFor("ta").paste.empty;
+
+console.log(JSON.stringify({
+  missing,
+  undefinedKeys,
+  afterDelete,
+  afterBlank,
+  unknownLanguageIsEnglish: stringsFor("hi") === STRINGS.en,
+  englishIsShared: stringsFor("en") === STRINGS.en,
+  tamilIsCopied: merged !== STRINGS.ta,
+}));
+"""
+
+    script = script.replace("__I18N_PATH__", json.dumps((STATIC / "i18n.js").as_posix()))
+    result = subprocess.run(
+        [NODE, "--input-type=module", "-"],
+        input=script,
+        capture_output=True,
+        encoding="utf-8",
+        timeout=30,
+    )
+
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout.strip().splitlines()[-1])
+
+    assert report["missing"] == [], f"Tamil has no string for {report['missing']}"
+    assert report["undefinedKeys"] == []
+    assert report["afterDelete"] == "Please paste the message first."
+    assert report["afterBlank"] == "Please paste the message first."
+    assert report["unknownLanguageIsEnglish"] is True
+    assert report["englishIsShared"] is True
+    assert report["tamilIsCopied"] is True
+
+
+def test_string_fallback_is_selected_in_one_place() -> None:
+    i18n = (STATIC / "i18n.js").read_text(encoding="utf-8")
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+
+    assert "export function stringsFor" in i18n
+    assert "function withFallback" in i18n
+    assert "stringsFor(" in source
+    # Every screen goes through the fallback; no raw table lookup is left.
+    assert "STRINGS[" not in source
+
+
+def test_the_tamil_looks_fine_label_uses_the_safe_reason_wording() -> None:
+    from app.rules import SAFE_REASON
+    from app.schema import Language
+
+    i18n = (STATIC / "i18n.js").read_text(encoding="utf-8")
+    tamil = i18n.split("ta: {", 1)[1]
+    match = re.search(r'looks_fine:\s*"([^"]+)"', tamil)
+
+    assert match is not None, "i18n.js has no Tamil looks_fine label"
+    # "No warning signs found", not the stronger "there are none".
+    assert match.group(1) == SAFE_REASON[Language.TA].rstrip(".")
 
 
 def test_check_still_works_behind_the_static_mount(

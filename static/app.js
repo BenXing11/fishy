@@ -3,7 +3,7 @@
 // The message text lives in memory only: never in localStorage, never in the
 // URL, never in a log.
 
-import { STRINGS } from "./i18n.js";
+import { stringsFor } from "./i18n.js";
 import {
   CHECK_TIMEOUT_MS,
   SLOW_NOTICE_MS,
@@ -122,7 +122,7 @@ function writeSetting(key, value) {
 }
 
 function strings() {
-  return STRINGS[state.language] || STRINGS.en;
+  return stringsFor(state.language);
 }
 
 function getPath(source, path) {
@@ -777,7 +777,7 @@ function renderResult() {
 
   const isFailSafe = result.kind === "failsafe";
   const key = isFailSafe ? "failsafe" : result.verdict;
-  const copy = STRINGS[result.language] || STRINGS.en;
+  const copy = stringsFor(result.language);
 
   verdictCard.dataset.verdict = key;
   icons.forEach((icon) => {
@@ -818,7 +818,7 @@ function renderResult() {
 }
 
 function familyUrl(text, language) {
-  const copy = STRINGS[language] || STRINGS.en;
+  const copy = stringsFor(language);
   const short = text.length > 300 ? `${text.slice(0, 297)}...` : text;
   const message = copy.familyMessage.replace("{text}", short);
   return `https://wa.me/?text=${encodeURIComponent(message)}`;
@@ -874,7 +874,7 @@ async function speakResult() {
   }
 
   const langTag = result.language === "ta" ? "ta-IN" : "en-IN";
-  const copy = STRINGS[result.language] || STRINGS.en;
+  const copy = stringsFor(result.language);
   const text =
     result.kind === "failsafe"
       ? result.message
@@ -899,7 +899,7 @@ async function speakResult() {
 }
 
 function showVoiceNotice(language) {
-  const copy = STRINGS[language] || STRINGS.en;
+  const copy = stringsFor(language);
   voiceNotice.textContent = copy.verdict.voiceUnavailable;
   voiceNotice.hidden = false;
   replayButton.hidden = true;
