@@ -456,7 +456,10 @@ def test_looks_fine_uses_required_english_wording() -> None:
 
     assert result.verdict is Verdict.LOOKS_FINE
     assert "No warning signs found" in result.reason
-    assert "not a guarantee" in result.next_step
+    # The caution is the guarantee line shown under the answer, so the next step
+    # gives advice instead of repeating it.
+    assert "not a guarantee" not in result.next_step
+    assert "check it here again" in result.next_step
 
 
 def test_looks_fine_uses_required_tamil_wording() -> None:

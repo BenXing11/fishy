@@ -130,9 +130,17 @@ SAFE_REASON = {
     Language.EN: "No warning signs found.",
     Language.TA: "எச்சரிக்கை அறிகுறிகள் எதுவும் கிடைக்கவில்லை.",
 }
+# Advice, not the disclaimer: "this is not a guarantee" is shown once, under the
+# answer, in the guarantee line the client renders for looks_fine.
 SAFE_NEXT_STEP = {
-    Language.EN: "This is not a guarantee. If you are unsure, ask someone you trust.",
-    Language.TA: "இது உத்தரவாதம் அல்ல. சந்தேகம் இருந்தால், நம்பிக்கையான ஒருவரிடம் கேளுங்கள்.",
+    Language.EN: (
+        "Go ahead as usual. If it asks for money, a code, or a password later, "
+        "check it here again."
+    ),
+    Language.TA: (
+        "வழக்கம் போலத் தொடரலாம். பிறகு பணம், கடவுச்சொல் அல்லது ரகசிய எண் கேட்டால், "
+        "மீண்டும் இங்கே சரிபார்க்கவும்."
+    ),
 }
 _EMPTY_REASON = {
     Language.EN: "There is no message to check.",

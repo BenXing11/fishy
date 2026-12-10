@@ -422,6 +422,16 @@ textarea:focus-visible {
   overflow-wrap: anywhere;
 }
 
+/* Without these the two buttons sit edge to edge and their rounded corners
+   bite into each other, which reads as one button on top of another. */
+#speaking-action {
+  margin-top: 1rem;
+}
+
+#speaking-back {
+  margin-top: 0.75rem;
+}
+
 /* Verdict ---------------------------------------------------------------- */
 
 /* The answer fills the screen so its two actions never sit below the fold. */

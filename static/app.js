@@ -91,6 +91,7 @@ const nextBlock = $("#next-block");
 const guarantee = $("#verdict-guarantee");
 const familyLink = $("#family-link");
 const checkAnother = $("#check-another");
+const verdictBack = $("#verdict-back");
 const replayButton = $("#replay");
 const voiceNotice = $("#voice-notice");
 const icons = Array.from(document.querySelectorAll("#verdict-icon svg"));
@@ -280,6 +281,22 @@ function goBack() {
   }
   leaving = true;
   window.history.back();
+}
+
+// The answer's own way out: the person is done with that message, whether it
+// came from a typed message, a photo or speech, so it goes back to the start
+// rather than to the screen that fed it. One history jump, so the phone's Back
+// from home still leaves the app instead of landing on a half-used screen.
+function goHome() {
+  if (leaving) {
+    return;
+  }
+  if (navStack.length <= 1) {
+    paint(ROOT, true);
+    return;
+  }
+  leaving = true;
+  window.history.go(-(navStack.length - 1));
 }
 
 function onPopState(event) {
@@ -809,7 +826,9 @@ function renderResult() {
     verdictHeading.textContent = copy.verdict.labels[key];
     verdictReason.textContent = result.reason;
     verdictNext.textContent = result.next_step;
-    reasonBlock.hidden = false;
+    // On looks_fine the reason can only repeat the heading, so it is left out
+    // rather than said twice. The guarantee line below carries the caution.
+    reasonBlock.hidden = key === "looks_fine";
     nextBlock.hidden = false;
     guarantee.hidden = key !== "looks_fine";
 
@@ -826,6 +845,9 @@ function renderResult() {
   const familyIsMain = key === "dont_trust";
   checkAnother.classList.toggle("btn-primary", !familyIsMain);
   checkAnother.classList.toggle("btn-secondary", familyIsMain);
+  // Two buttons are enough on the screen where "Tell my family" is the main
+  // offer; everywhere else the answer also offers the way back to the start.
+  verdictBack.hidden = familyIsMain;
   replayButton.hidden = false;
   voiceNotice.hidden = true;
 }
@@ -875,6 +897,24 @@ function pickVoice(voices, langTag) {
   );
 }
 
+// Speak what is on the screen: the verdict word, the explanation when one is
+// shown, the next step, and the caution line when it is shown. Saying a line
+// that is hidden on screen would only repeat the verdict back at the person.
+function spokenAnswer(copy, result) {
+  const parts = [copy.verdict.labels[result.verdict]];
+  if (!reasonBlock.hidden) {
+    parts.push(result.reason);
+  }
+  parts.push(result.next_step);
+  if (!guarantee.hidden) {
+    parts.push(copy.verdict.guarantee);
+  }
+
+  // Each part is its own sentence; the stops are added here so a model-written
+  // reason that arrives without one still sounds right out loud.
+  return `${parts.map((part) => part.replace(/\.+$/, "")).join(". ")}.`;
+}
+
 async function speakResult() {
   const result = state.result;
   if (!result) {
@@ -891,7 +931,7 @@ async function speakResult() {
   const text =
     result.kind === "failsafe"
       ? result.message
-      : `${copy.verdict.labels[result.verdict]}. ${result.reason}. ${result.next_step}.`;
+      : spokenAnswer(copy, result);
 
   const voices = await loadVoices();
   const voice = pickVoice(voices, langTag);
@@ -1036,6 +1076,8 @@ function wireEvents() {
     clearError();
     show("paste");
   });
+
+  verdictBack.addEventListener("click", goHome);
 
   replayButton.addEventListener("click", speakResult);
 

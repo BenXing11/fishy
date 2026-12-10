@@ -75,7 +75,8 @@ def test_both_layers_agreeing_on_looks_fine_uses_the_required_wording() -> None:
     assert combined.reason == SAFE_REASON[Language.EN]
     assert combined.next_step == SAFE_NEXT_STEP[Language.EN]
     assert "No warning signs found" in combined.reason
-    assert "not a guarantee" in combined.next_step
+    # Said once, under the answer, not twice in a row.
+    assert "not a guarantee" not in combined.next_step
 
 
 def test_tie_prefers_the_rules_wording() -> None:

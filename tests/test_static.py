@@ -300,6 +300,76 @@ def test_the_verdict_text_breathes() -> None:
     assert "color: var(--text);" in body
 
 
+def test_looks_fine_leaves_out_the_explanation() -> None:
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+
+    # On this verdict the reason can only say the heading again, so the block is
+    # left out and the caution under the answer carries the warning instead.
+    assert 'reasonBlock.hidden = key === "looks_fine";' in source
+    assert 'guarantee.hidden = key !== "looks_fine";' in source
+
+
+def test_the_spoken_answer_follows_the_screen() -> None:
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+
+    # A line hidden on screen must not be read out either, and the caution that
+    # is on screen must be, so the reader hears "this is not a guarantee".
+    assert "if (!reasonBlock.hidden)" in source
+    assert "if (!guarantee.hidden)" in source
+
+
+def test_the_explanation_heading_is_plain_words() -> None:
+    i18n = (STATIC / "i18n.js").read_text(encoding="utf-8")
+
+    assert 'why: "Explanation"' in i18n
+    assert 'why: "விளக்கம்"' in i18n
+    assert 'why: "Why"' not in i18n
+
+
+def test_the_answer_offers_a_way_home_except_on_dont_trust() -> None:
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+
+    actions = html.split('<div class="verdict-actions">', 1)[1].split("</div>", 1)[0]
+    assert actions.index('id="check-another"') < actions.index('id="verdict-back"')
+    assert 'data-i18n="verdict.back"' in actions
+
+    # The screen where "Tell my family" is the main offer keeps two buttons.
+    assert "verdictBack.hidden = familyIsMain;" in source
+    assert 'verdictBack.addEventListener("click", goHome)' in source
+
+
+def test_back_from_the_answer_returns_to_the_start() -> None:
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+    home = source.split("function goHome()", 1)[1].split("\nfunction ", 1)[0]
+
+    # One jump to the first history entry, so Back from home still leaves the
+    # app rather than landing on the screen that fed the message.
+    assert "window.history.go(-(navStack.length - 1))" in home
+    assert "paint(ROOT, true)" in home
+
+
+def test_the_answer_back_label_is_in_both_languages() -> None:
+    i18n = (STATIC / "i18n.js").read_text(encoding="utf-8")
+    english = i18n.split("en: {", 1)[1].split("ta: {", 1)[0]
+    tamil = i18n.split("ta: {", 1)[1]
+
+    en_verdict = english.split("verdict: {", 1)[1].split("familyMessage", 1)[0]
+    ta_verdict = tamil.split("verdict: {", 1)[1].split("familyMessage", 1)[0]
+    assert 'back: "Back"' in en_verdict
+    assert 'back: "பின்செல்"' in ta_verdict
+
+
+def test_the_speaking_buttons_cannot_touch() -> None:
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+
+    # They are the only stacked buttons in the app without a gap, which made the
+    # rounded corners overlap and read as one button on top of another.
+    for rule in ("#speaking-action", "#speaking-back"):
+        body = css.split(f"{rule} {{", 1)[1].split("}", 1)[0]
+        assert "margin-top:" in body, f"{rule} sits flush against the button above it"
+
+
 def test_the_family_action_comes_before_another_check() -> None:
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     actions = html.split('<div class="verdict-actions">', 1)[1].split("</div>", 1)[0]

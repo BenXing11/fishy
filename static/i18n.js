@@ -95,7 +95,7 @@ export const STRINGS = {
       "Still checking. This can take up to a minute the first time.",
     checkingStop: "Stop waiting",
     verdict: {
-      why: "Why",
+      why: "Explanation",
       next: "What to do next",
       labels: {
         dont_trust: "Don't trust this",
@@ -108,6 +108,7 @@ export const STRINGS = {
       replay: "Read it again",
       tellFamily: "Tell my family",
       checkAnother: "Check another message",
+      back: "Back",
       voiceUnavailable:
         "Voice is not available on this device. Please read the answer above.",
       failSafe: "I couldn't check this. Don't act on it yet.",
@@ -214,7 +215,7 @@ export const STRINGS = {
     // NEEDS NATIVE REVIEW - Slice 7 (getting unstuck).
     checkingStop: "காத்திருப்பதை நிறுத்து",
     verdict: {
-      why: "ஏன்",
+      why: "விளக்கம்",
       next: "அடுத்து என்ன செய்ய வேண்டும்",
       labels: {
         dont_trust: "இதை நம்ப வேண்டாம்",
@@ -227,6 +228,7 @@ export const STRINGS = {
       replay: "மீண்டும் படிக்கவும்",
       tellFamily: "என் குடும்பத்திற்குச் சொல்லுங்கள்",
       checkAnother: "வேறொரு செய்தியைச் சரிபார்க்கவும்",
+      back: "பின்செல்",
       voiceUnavailable:
         "இந்தச் சாதனத்தில் குரல் வசதி இல்லை. மேலே உள்ள பதிலைப் படிக்கவும்.",
       failSafe: "இதை என்னால் சரிபார்க்க முடியவில்லை. இப்போது எதுவும் செய்ய வேண்டாம்.",
