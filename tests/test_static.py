@@ -158,6 +158,7 @@ def test_static_shell_files_are_served() -> None:
         "/icons/icon-192.png",
         "/icons/icon-512.png",
         "/fonts/noto-sans-tamil.woff2",
+        "/fonts/inter-latin.woff2",
     ):
         assert client.get(path).status_code == 200, f"{path} is not served"
 
@@ -294,9 +295,14 @@ def test_the_verdict_text_breathes() -> None:
     heading = css.split(".block h2 {", 1)[1].split("}", 1)[0]
     body = css.split(".block p {", 1)[1].split("}", 1)[0]
 
-    assert "color: var(--text);" in heading
+    assert "color: var(--primary);" in heading
+    assert "font-size: 22px;" in heading
     assert "font-weight: 700;" in heading
-    assert "line-height: 1.6;" in body
+    assert "margin: 24px 0 8px;" in heading
+
+    assert "font-size: 20px;" in body
+    assert "font-weight: 400;" in body
+    assert "line-height: 1.5;" in body
     assert "color: var(--text);" in body
 
 
@@ -401,7 +407,50 @@ def test_the_secondary_button_is_light() -> None:
 
     assert "min-height: var(--target);" in button
     assert "--target: 56px;" in css
-    assert "border: 1px solid var(--border);" in secondary
+    assert "border: 1px solid var(--control-border);" in secondary
+    assert "--control-border: #cccccc;" in css
+    # Both button weights share one corner, and it is the smaller control radius.
+    assert "border-radius: var(--radius-control);" in button
+    assert "--radius-control: 8px;" in css
+    assert "font-weight: 700;" in button
+
+
+def test_every_verdict_icon_is_the_same_octagon() -> None:
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    icons = html.split('id="verdict-icon"', 1)[1].split("</span>", 1)[0]
+
+    octagon = "M56 41.9 42 56H22L8 41.9V22.1L22 8h20l14 14.1z"
+    for name in ("dont_trust", "be_careful", "looks_fine", "not_sure", "failsafe"):
+        block = icons.split(f'data-icon="{name}"', 1)[1].split("</svg>", 1)[0]
+        assert octagon in block, f"{name} is not framed by the octagon"
+        # The ring is the only frame; no leftover circle or triangle.
+        assert "<circle" not in block, f"{name} still draws a circle"
+        assert "<path d=\"M32 6l26 48H6z\"" not in block, f"{name} still draws a triangle"
+
+    # 2px of stroke at the 28px size, so the ring stays thin like the design.
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    icon = css.split(".verdict-icon {", 1)[1].split("}", 1)[0]
+    svg = css.split(".verdict-icon svg {", 1)[1].split("}", 1)[0]
+    assert "width: 28px;" in icon
+    assert "height: 28px;" in icon
+    assert "stroke-width: 4.5;" in svg
+
+
+def test_the_english_font_is_bundled_and_leaves_tamil_alone() -> None:
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+
+    face = css.split('font-family: "Inter";', 1)[1].split("}", 1)[0]
+    assert 'src: url("/fonts/inter-latin.woff2")' in face
+    # Latin only: a Tamil message opened from the English screen still falls
+    # through to Noto Sans Tamil instead of rendering in a font without it.
+    assert "unicode-range: U+0000-00FF" in face
+    assert 'href="/fonts/inter-latin.woff2"' in html
+
+    assert '--font-en: "Inter", "Noto Sans Tamil"' in css
+    # Tamil screens keep the Tamil font first.
+    tamil = css.split("--font-ta:", 1)[1].split(";", 1)[0].strip()
+    assert tamil.startswith('"Noto Sans Tamil"')
 
 
 def test_the_active_language_is_navy() -> None:

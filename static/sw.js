@@ -8,7 +8,7 @@
 // straight through so that asking it always reaches the host, which is the
 // whole point of the warm-up request.
 
-const CACHE = "fishy-v10";
+const CACHE = "fishy-v11";
 
 const SHELL = [
   "/index.html",
@@ -26,6 +26,7 @@ const SHELL = [
   "/icons/icon-512.png",
   "/fonts/noto-sans-tamil.woff2",
   "/fonts/noto-sans-tamil-latin.woff2",
+  "/fonts/inter-latin.woff2",
 ];
 
 self.addEventListener("install", (event) => {

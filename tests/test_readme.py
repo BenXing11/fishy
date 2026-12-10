@@ -30,12 +30,17 @@ def test_readme_discloses_the_third_party_model_call() -> None:
 def test_readme_credits_the_font_and_ships_its_licence() -> None:
     text = readme()
     licence = ROOT / "static" / "fonts" / "OFL.txt"
+    inter = ROOT / "static" / "fonts" / "Inter-OFL.txt"
 
     assert "Noto Sans Tamil" in text
     assert "SIL Open Font License 1.1" in text
     assert licence.is_file()
     assert "SIL OPEN FONT LICENSE Version 1.1" in licence.read_text(encoding="utf-8")
     assert "Google" in licence.read_text(encoding="utf-8")
+
+    assert "Inter" in text
+    assert inter.is_file()
+    assert "SIL OPEN FONT LICENSE Version 1.1" in inter.read_text(encoding="utf-8")
 
 
 def test_readme_pattern_count_matches_the_knowledge_base() -> None:

@@ -219,6 +219,9 @@ Built for a senior user, not retrofitted:
 - Noto Sans Tamil, copyright Google LLC, under the SIL Open Font License 1.1.
   The subsets are in `static/fonts/`, and the full licence is in
   `static/fonts/OFL.txt`.
+- Inter, copyright The Inter Project Authors, under the SIL Open Font License
+  1.1. The Latin subset is in `static/fonts/`, and the full licence is in
+  `static/fonts/Inter-OFL.txt`.
 - Tesseract OCR, Apache License 2.0.
 - FastAPI, Uvicorn and Pydantic, under their respective licences.
 - Groq and Google Gemini provide the model calls.

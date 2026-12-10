@@ -8,13 +8,20 @@
       name="description"
       content="Check a suspicious message before you act on it. English and Tamil."
     />
-    <meta name="theme-color" content="#16324f" />
+    <meta name="theme-color" content="#1c2e4a" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link
       rel="preload"
       href="/fonts/noto-sans-tamil.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/inter-latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin
@@ -324,26 +331,26 @@
           <div class="verdict-head">
             <span class="verdict-icon" id="verdict-icon" aria-hidden="true">
               <svg data-icon="dont_trust" viewBox="0 0 64 64" focusable="false">
-                <circle cx="32" cy="32" r="26" />
+                <path d="M56 41.9 42 56H22L8 41.9V22.1L22 8h20l14 14.1z" />
                 <path d="M32 18v18" />
                 <path d="M32 45v.5" />
               </svg>
               <svg data-icon="be_careful" viewBox="0 0 64 64" focusable="false">
-                <path d="M32 6l26 48H6z" />
-                <path d="M32 24v13" />
+                <path d="M56 41.9 42 56H22L8 41.9V22.1L22 8h20l14 14.1z" />
+                <path d="M32 18v18" />
                 <path d="M32 45v.5" />
               </svg>
               <svg data-icon="looks_fine" viewBox="0 0 64 64" focusable="false">
-                <circle cx="32" cy="32" r="26" />
+                <path d="M56 41.9 42 56H22L8 41.9V22.1L22 8h20l14 14.1z" />
                 <path d="M20 33l8 8 16-18" />
               </svg>
               <svg data-icon="not_sure" viewBox="0 0 64 64" focusable="false">
-                <circle cx="32" cy="32" r="26" />
+                <path d="M56 41.9 42 56H22L8 41.9V22.1L22 8h20l14 14.1z" />
                 <path d="M24 24a8 8 0 1 1 8 8v6" />
                 <path d="M32 46v.5" />
               </svg>
               <svg data-icon="failsafe" viewBox="0 0 64 64" focusable="false">
-                <circle cx="32" cy="32" r="26" />
+                <path d="M56 41.9 42 56H22L8 41.9V22.1L22 8h20l14 14.1z" />
                 <path d="M20 32h24" />
               </svg>
             </span>

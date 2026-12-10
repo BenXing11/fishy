@@ -1,8 +1,9 @@
 /*
   Fishy? styles.
 
-  Font: Noto Sans Tamil (c) Google, SIL Open Font License 1.1.
-  Self-hosted subsets, see static/fonts/. Credit this in the README.
+  Fonts: Inter (c) The Inter Project Authors, and Noto Sans Tamil (c) Google,
+  both under the SIL Open Font License 1.1. Self-hosted subsets, see
+  static/fonts/. Credit these in the README.
 
   No animation, no transitions, no hover-only controls. Every text/background
   pair used here is checked at 7:1 or better by tests/test_static.py.
@@ -27,19 +28,33 @@
     U+2212;
 }
 
+/* English copy. The range is Latin only, so a Tamil message opened from the
+   English screen still falls through to Noto Sans Tamil below it. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   --bg: #f7f5f0;
   --surface: #ffffff;
-  --text: #14181f;
+  --text: #1a1a1a;
   --muted: #3f4753;
   --border: #6b7280;
+  --control-border: #cccccc;
   --hairline: #e3e6ea;
-  --primary: #16324f;
+  --primary: #1c2e4a;
   --primary-text: #ffffff;
   --focus: #0b4f6c;
 
-  --dont-trust: #8a1c1c;
-  --dont-trust-bg: #fdecec;
+  --dont-trust: #98201a;
+  --dont-trust-bg: #fdecea;
   --be-careful: #6b3d00;
   --be-careful-bg: #fff4e0;
   --looks-fine: #14532d;
@@ -47,13 +62,14 @@
   --not-sure: #2b3a55;
   --not-sure-bg: #eef1f7;
 
-  --font-en: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
-    Arial, sans-serif;
-  --font-ta: "Noto Sans Tamil", system-ui, -apple-system, "Segoe UI", Roboto,
-    Arial, sans-serif;
+  --font-en: "Inter", "Noto Sans Tamil", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-ta: "Noto Sans Tamil", -apple-system, "Segoe UI", Roboto, Arial,
+    sans-serif;
 
   --measure: 60ch;
   --radius: 12px;
+  --radius-control: 8px;
   --target: 56px;
 }
 
@@ -191,14 +207,14 @@ h1[tabindex="-1"]:focus-visible {
 .segment {
   min-height: var(--target);
   min-width: var(--target);
-  padding: 0.2rem 0.5rem;
+  padding: 0.2rem 0.4rem;
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--text);
+  color: var(--primary);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -259,11 +275,11 @@ h1[tabindex="-1"]:focus-visible {
   min-height: var(--target);
   padding: 0.6rem 1.25rem;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
   text-decoration: none;
   border: 2px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -275,7 +291,7 @@ h1[tabindex="-1"]:focus-visible {
 
 .btn-secondary {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   color: var(--text);
 }
 
@@ -453,17 +469,16 @@ textarea:focus-visible {
 .verdict-head {
   display: flex;
   gap: 0.65rem;
-  align-items: flex-start;
+  align-items: center;
   margin-bottom: 1rem;
-  padding: 0.6rem 0.9rem;
+  padding: 12px 16px;
   border-radius: 8px;
 }
 
 .verdict-icon {
   flex: 0 0 auto;
-  width: 1.6rem;
-  height: 1.6rem;
-  margin-top: 0.15rem;
+  width: 28px;
+  height: 28px;
 }
 
 .verdict-icon svg {
@@ -472,7 +487,8 @@ textarea:focus-visible {
   height: 100%;
   fill: none;
   stroke: currentColor;
-  stroke-width: 4;
+  /* 4.5 of 64 units draws a 2px ring at the 28px size above. */
+  stroke-width: 4.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -483,7 +499,8 @@ textarea:focus-visible {
 
 .verdict-head h1 {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 28px;
+  font-weight: 700;
   line-height: 1.25;
 }
 
@@ -510,21 +527,23 @@ textarea:focus-visible {
 }
 
 .block {
-  margin-top: 1.25rem;
+  margin-top: 0;
 }
 
 .block h2 {
-  margin-bottom: 0.4rem;
-  color: var(--text);
-  font-size: 1.1rem;
+  margin: 24px 0 8px;
+  color: var(--primary);
+  font-size: 22px;
   font-weight: 700;
 }
 
 /* The answer is read, so the text stays dark and keeps room between lines. */
 .block p {
+  margin-top: 0;
   color: var(--text);
-  font-size: 1.1rem;
-  line-height: 1.6;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.5;
 }
 
 .guarantee {
@@ -547,7 +566,7 @@ textarea:focus-visible {
   position: sticky;
   bottom: 0;
   margin-top: auto;
-  padding-top: 1rem;
+  padding-top: 8px;
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
   background: var(--bg);
   border-top: 1px solid var(--hairline);
