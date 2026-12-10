@@ -93,6 +93,9 @@ const familyLink = $("#family-link");
 const checkAnother = $("#check-another");
 const verdictBack = $("#verdict-back");
 const replayButton = $("#replay");
+const reasonHead = $("#reason-head");
+const nextHead = $("#next-head");
+const verdictHead = $(".verdict-head");
 const voiceNotice = $("#voice-notice");
 const icons = Array.from(document.querySelectorAll("#verdict-icon svg"));
 
@@ -848,6 +851,17 @@ function renderResult() {
   // Two buttons are enough on the screen where "Tell my family" is the main
   // offer; everywhere else the answer also offers the way back to the start.
   verdictBack.hidden = familyIsMain;
+
+  // The listen control sits on the first heading of the answer: the reason where
+  // there is one, the next step on looks_fine, and the band on the fail-safe,
+  // which has no blocks at all. It is the same button every time.
+  const listenHost = isFailSafe
+    ? verdictHead
+    : key === "looks_fine"
+      ? nextHead
+      : reasonHead;
+  listenHost.append(replayButton);
+
   replayButton.hidden = false;
   voiceNotice.hidden = true;
 }

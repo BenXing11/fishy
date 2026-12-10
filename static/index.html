@@ -58,15 +58,6 @@
             </button>
           </div>
         </div>
-        <button
-          type="button"
-          class="btn btn-secondary"
-          id="replay"
-          data-i18n="verdict.replay"
-          hidden
-        >
-          Read it again
-        </button>
       </div>
     </header>
 
@@ -358,12 +349,26 @@
           </div>
 
           <div class="block" id="reason-block">
-            <h2 data-i18n="verdict.why">Explanation</h2>
+            <div class="block-head" id="reason-head">
+              <h2 data-i18n="verdict.why">Explanation</h2>
+              <button type="button" class="listen" id="replay" hidden>
+                <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+                  <path d="M18 26h10l12-9v30L28 38H18z" />
+                  <path d="M48 25a10 10 0 0 1 0 14" />
+                  <path d="M55 18a19 19 0 0 1 0 28" />
+                </svg>
+                <span class="listen-label" data-i18n="verdict.replay"
+                  >Read it again</span
+                >
+              </button>
+            </div>
             <p id="verdict-reason"></p>
           </div>
 
           <div class="block" id="next-block">
-            <h2 data-i18n="verdict.next">What to do next</h2>
+            <div class="block-head" id="next-head">
+              <h2 data-i18n="verdict.next">What to do next</h2>
+            </div>
             <p id="verdict-next"></p>
           </div>
 

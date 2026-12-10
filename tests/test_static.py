@@ -292,13 +292,16 @@ def test_every_verdict_state_paints_its_band() -> None:
 
 def test_the_verdict_text_breathes() -> None:
     css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    head = css.split(".block-head {", 1)[1].split("}", 1)[0]
     heading = css.split(".block h2 {", 1)[1].split("}", 1)[0]
     body = css.split(".block p {", 1)[1].split("}", 1)[0]
 
+    # The spacing sits on the row that holds the heading and its listen button,
+    # so both share the one 24px gap above and the 8px below.
+    assert "margin: 24px 0 8px;" in head
     assert "color: var(--primary);" in heading
     assert "font-size: 22px;" in heading
     assert "font-weight: 700;" in heading
-    assert "margin: 24px 0 8px;" in heading
 
     assert "font-size: 20px;" in body
     assert "font-weight: 400;" in body
@@ -384,20 +387,36 @@ def test_the_family_action_comes_before_another_check() -> None:
     assert actions.index('id="family-link"') < actions.index('id="check-another"')
 
 
-def test_read_it_again_lives_in_the_top_bar() -> None:
+def test_read_it_again_lives_on_the_answer_not_in_the_bar() -> None:
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     source = (STATIC / "app.js").read_text(encoding="utf-8")
 
     bar = html.split("<header", 1)[1].split("</header>", 1)[0]
-    assert 'id="replay"' in bar
-    assert 'id="replay"' not in html.split("<main", 1)[1]
+    assert 'id="replay"' not in bar
 
-    # It starts hidden, and leaving the verdict takes it away again: the bar is
-    # outside the screen, so hiding the screen no longer hides the button.
-    button = re.search(r'<button[^>]*id="replay"[^>]*>', html)
-    assert button is not None
-    assert "hidden" in button.group(0)
+    card = html.split('id="verdict-card"', 1)[1].split("</section>", 1)[0]
+    assert 'id="replay"' in card
+    # It lives on the heading it reads out, and carries the words for a screen
+    # reader even when the phone hides them.
+    assert 'id="reason-head"' in card
+    assert 'data-i18n="verdict.replay"' in card
+    assert "aria-hidden=\"true\"" in card.split('id="replay"', 1)[1].split("</button>", 1)[0]
+
+    # Every verdict shows it: the reason, else the next step, else the band.
+    assert "listenHost.append(replayButton);" in source
+    assert 'key === "looks_fine"' in source
     assert 'replayButton.hidden = name !== "verdict"' in source
+
+
+def test_the_replay_button_can_be_tapped_without_moving_the_line() -> None:
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    button = css.split(".listen {", 1)[1].split("}", 1)[0]
+    target = css.split(".listen::after {", 1)[1].split("}", 1)[0]
+
+    # The 24px icon stays on the heading line, and the 56px target is drawn
+    # outside the box so nothing below it moves.
+    assert "position: relative;" in button
+    assert "inset: -16px;" in target
 
 
 def test_the_secondary_button_is_light() -> None:
@@ -476,16 +495,20 @@ def test_both_verdict_actions_stay_on_screen() -> None:
     assert "border-top: 1px solid var(--hairline);" in actions
 
 
-def test_the_language_label_keeps_the_bar_on_one_row() -> None:
+def test_the_language_label_is_shown_above_the_names() -> None:
     css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    setting = css.split(".setting {", 1)[1].split("}", 1)[0]
     label = css.split(".setting-label {", 1)[1].split("}", 1)[0]
-    phone = css.split("@media (max-width: 39.9rem) {", 1)[1].split("\n  }\n}", 1)[0]
 
-    assert "font-size: 0.85rem;" in label
-    # On a phone the two language names say what this is, so the word goes to
-    # screen readers only and the bar stays one row tall.
-    assert ".setting-label {" in phone
-    assert "clip-path: inset(50%);" in phone
+    # The word is read on the screen now, as on the design: no clip-path hiding
+    # it on a phone.
+    assert "flex-direction: column;" in setting
+    assert "align-items: flex-start;" in setting
+    assert "color: var(--text);" in label
+    assert "font-size: 0.9rem;" in label
+    # The word is not in the list of things the phone hides to save a row.
+    hidden = css.split("@media (max-width: 39.9rem) {", 1)[1]
+    assert ".setting-label {" not in hidden
 
 
 def test_a_stopped_check_cannot_show_a_verdict() -> None:
