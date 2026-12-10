@@ -93,6 +93,8 @@ const familyLink = $("#family-link");
 const checkAnother = $("#check-another");
 const verdictBack = $("#verdict-back");
 const replayButton = $("#replay");
+const reloadButton = $("#reload");
+const listenGroup = $("#listen-group");
 const reasonHead = $("#reason-head");
 const nextHead = $("#next-head");
 const verdictHead = $(".verdict-head");
@@ -225,8 +227,8 @@ function paint(name, focus) {
     screenEls[key].hidden = key !== name;
   });
 
-  // "Read it again" lives in the top bar, so it leaves with the verdict.
-  replayButton.hidden = name !== "verdict" || !voiceNotice.hidden;
+  // The read-aloud controls live on the answer, so they leave with the verdict.
+  listenGroup.hidden = name !== "verdict" || !voiceNotice.hidden;
 
   if (name === "home") {
     // Coming back to the start is a fresh start: neither message field keeps
@@ -852,17 +854,20 @@ function renderResult() {
   // offer; everywhere else the answer also offers the way back to the start.
   verdictBack.hidden = familyIsMain;
 
-  // The listen control sits on the first heading of the answer: the reason where
-  // there is one, the next step on looks_fine, and the band on the fail-safe,
-  // which has no blocks at all. It is the same button every time.
+  // The read-aloud controls sit on the first heading of the answer: the reason
+  // where there is one, the next step on looks_fine, and the band on the
+  // fail-safe, which has no blocks at all. They are the same pair every time.
   const listenHost = isFailSafe
     ? verdictHead
     : key === "looks_fine"
       ? nextHead
       : reasonHead;
-  listenHost.append(replayButton);
+  listenHost.append(listenGroup);
+  listenGroup.hidden = false;
 
-  replayButton.hidden = false;
+  // A new answer starts at its top, whatever the last one was scrolled to.
+  verdictCard.scrollTop = 0;
+
   voiceNotice.hidden = true;
 }
 
@@ -929,6 +934,18 @@ function spokenAnswer(copy, result) {
   return `${parts.map((part) => part.replace(/\.+$/, "")).join(". ")}.`;
 }
 
+// Bumped whenever the reading stops or is replaced, so a start that is still
+// waiting for the voice list cannot begin talking after the person stopped it.
+let speechRun = 0;
+
+// The speaker is plain while the answer is being read, and carries one slash
+// once it has stopped. The same function paints both states. aria-disabled,
+// not disabled, so pressing Stop does not throw the keyboard focus away.
+function setReading(reading) {
+  replayButton.classList.toggle("is-stopped", !reading);
+  replayButton.setAttribute("aria-disabled", String(!reading));
+}
+
 async function speakResult() {
   const result = state.result;
   if (!result) {
@@ -936,9 +953,13 @@ async function speakResult() {
   }
 
   if (!("speechSynthesis" in window)) {
+    setReading(false);
     showVoiceNotice(result.language);
     return;
   }
+
+  const run = ++speechRun;
+  setReading(true);
 
   const langTag = result.language === "ta" ? "ta-IN" : "en-IN";
   const copy = stringsFor(result.language);
@@ -948,9 +969,13 @@ async function speakResult() {
       : spokenAnswer(copy, result);
 
   const voices = await loadVoices();
+  if (run !== speechRun) {
+    return;
+  }
   const voice = pickVoice(voices, langTag);
 
   if (!voice) {
+    setReading(false);
     showVoiceNotice(result.language);
     return;
   }
@@ -962,6 +987,18 @@ async function speakResult() {
   utterance.lang = langTag;
   utterance.voice = voice;
   utterance.rate = 0.95;
+  // A finished answer is a stopped answer: the speaker is slashed and the
+  // reload control is the way to hear it again.
+  utterance.onend = () => {
+    if (run === speechRun) {
+      setReading(false);
+    }
+  };
+  utterance.onerror = () => {
+    if (run === speechRun) {
+      setReading(false);
+    }
+  };
   window.speechSynthesis.speak(utterance);
 }
 
@@ -969,7 +1006,7 @@ function showVoiceNotice(language) {
   const copy = stringsFor(language);
   voiceNotice.textContent = copy.verdict.voiceUnavailable;
   voiceNotice.hidden = false;
-  replayButton.hidden = true;
+  listenGroup.hidden = true;
 }
 
 function hideVoiceNotice() {
@@ -977,9 +1014,11 @@ function hideVoiceNotice() {
 }
 
 function stopSpeech() {
+  speechRun += 1;
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
+  setReading(false);
 }
 
 // ------------------------------------------------------------------ events
@@ -1093,7 +1132,14 @@ function wireEvents() {
 
   verdictBack.addEventListener("click", goHome);
 
-  replayButton.addEventListener("click", speakResult);
+  replayButton.addEventListener("click", () => {
+    // Nothing to stop once it has stopped; the reload control is the way on.
+    if (replayButton.getAttribute("aria-disabled") === "true") {
+      return;
+    }
+    stopSpeech();
+  });
+  reloadButton.addEventListener("click", speakResult);
 
   window.addEventListener("popstate", onPopState);
   window.addEventListener("pagehide", () => {

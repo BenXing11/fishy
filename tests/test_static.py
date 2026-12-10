@@ -296,7 +296,7 @@ def test_the_verdict_text_breathes() -> None:
     heading = css.split(".block h2 {", 1)[1].split("}", 1)[0]
     body = css.split(".block p {", 1)[1].split("}", 1)[0]
 
-    # The spacing sits on the row that holds the heading and its listen button,
+    # The spacing sits on the row that holds the heading and its listen controls,
     # so both share the one 24px gap above and the 8px below.
     assert "margin: 24px 0 8px;" in head
     assert "color: var(--primary);" in heading
@@ -387,36 +387,42 @@ def test_the_family_action_comes_before_another_check() -> None:
     assert actions.index('id="family-link"') < actions.index('id="check-another"')
 
 
-def test_read_it_again_lives_on_the_answer_not_in_the_bar() -> None:
+def test_both_read_controls_live_on_the_answer() -> None:
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     source = (STATIC / "app.js").read_text(encoding="utf-8")
 
     bar = html.split("<header", 1)[1].split("</header>", 1)[0]
     assert 'id="replay"' not in bar
+    assert 'id="reload"' not in bar
 
     card = html.split('id="verdict-card"', 1)[1].split("</section>", 1)[0]
-    assert 'id="replay"' in card
-    # It lives on the heading it reads out, and carries the words for a screen
-    # reader even when the phone hides them.
     assert 'id="reason-head"' in card
-    assert 'data-i18n="verdict.replay"' in card
-    assert "aria-hidden=\"true\"" in card.split('id="replay"', 1)[1].split("</button>", 1)[0]
+    assert 'id="listen-group"' in card
+    # Stop and replay are separate controls: one slash, one arrow.
+    speaker = card.split('id="replay"', 1)[1].split("</button>", 1)[0]
+    reload = card.split('id="reload"', 1)[1].split("</button>", 1)[0]
+    assert 'data-i18n="photo.stopReading"' in speaker
+    assert 'data-i18n="verdict.replay"' in reload
+    assert 'aria-hidden="true"' in speaker
+    assert 'aria-hidden="true"' in reload
 
-    # Every verdict shows it: the reason, else the next step, else the band.
-    assert "listenHost.append(replayButton);" in source
+    # Every verdict shows the pair: the reason, else the next step, else band.
+    assert "listenHost.append(listenGroup);" in source
     assert 'key === "looks_fine"' in source
-    assert 'replayButton.hidden = name !== "verdict"' in source
+    assert 'listenGroup.hidden = name !== "verdict"' in source
 
 
-def test_the_replay_button_can_be_tapped_without_moving_the_line() -> None:
+def test_each_read_control_is_a_56px_target() -> None:
     css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    group = css.split(".listen-group {", 1)[1].split("}", 1)[0]
     button = css.split(".listen {", 1)[1].split("}", 1)[0]
-    target = css.split(".listen::after {", 1)[1].split("}", 1)[0]
 
-    # The 24px icon stays on the heading line, and the 56px target is drawn
-    # outside the box so nothing below it moves.
-    assert "position: relative;" in button
-    assert "inset: -16px;" in target
+    assert "display: flex;" in group
+    assert "gap: 8px;" in group
+    # Real boxes, not invisible hit areas that would overlap each other.
+    assert "width: var(--target);" in button
+    assert "height: var(--target);" in button
+    assert "--target: 56px;" in css
 
 
 def test_the_secondary_button_is_light() -> None:
@@ -480,17 +486,60 @@ def test_the_active_language_is_navy() -> None:
     assert "color: var(--primary-text);" in active
 
 
+def test_the_speaker_stops_and_the_reload_restarts() -> None:
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+
+    assert 'replayButton.addEventListener("click", () => {' in source
+    assert 'replayButton.getAttribute("aria-disabled")' in source
+    assert 'reloadButton.addEventListener("click", speakResult);' in source
+    # A start that is still waiting for the voice list is dropped if the person
+    # stops first, so the answer cannot begin talking after the fact.
+    assert "const run = ++speechRun;" in source
+    assert "if (run !== speechRun)" in source
+    assert "utterance.onend" in source
+    assert "speechRun += 1;" in source
+
+
+def test_the_stopped_speaker_is_slashed() -> None:
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+
+    speaker = html.split('id="replay"', 1)[1].split("</button>", 1)[0]
+    assert '<path class="slash"' in speaker
+
+    # Hidden while reading, drawn once it stops.
+    assert ".listen .slash {" in css
+    assert "display: none;" in css.split(".listen .slash {", 1)[1].split("}", 1)[0]
+    assert "display: inline;" in css.split(
+        ".listen.is-stopped .slash {", 1
+    )[1].split("}", 1)[0]
+
+    assert 'replayButton.classList.toggle("is-stopped", !reading);' in source
+    assert 'replayButton.setAttribute("aria-disabled", String(!reading));' in source
+
+
 def test_both_verdict_actions_stay_on_screen() -> None:
     css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    body = css.split("body {", 1)[1].split("}", 1)[0]
+    main = css.split(".container {", 1)[1].split("}", 1)[0]
     screen = css.split("#screen-verdict {", 1)[1].split("}", 1)[0]
+    card = css.split(".verdict-card {", 1)[1].split("}", 1)[0]
     actions = css.split(".verdict-actions {", 1)[1].split("}", 1)[0]
 
-    # The answer may scroll on a small phone; the two ways out never fall below
-    # the fold, and the rule above them says the text really is continuing.
-    assert "display: flex;" in screen
-    assert "flex-direction: column;" in screen
-    assert "position: sticky;" in actions
-    assert "bottom: 0;" in actions
+    # The page is one screen tall and the answer is the only part that moves.
+    assert "display: flex;" in body
+    assert "flex-direction: column;" in body
+    assert "height: 100dvh;" in body
+    assert "flex: 1 1 auto;" in main
+    assert "flex: 1 1 auto;" in screen
+    assert "min-height: 0;" in screen
+    assert "overflow-y: auto;" in card
+    assert "min-height: 0;" in card
+
+    # The actions are laid out after that height, so they cannot fall below it.
+    assert "flex: 0 0 auto;" in actions
+    assert "position: sticky;" not in actions
     assert "background: var(--bg);" in actions
     assert "border-top: 1px solid var(--hairline);" in actions
 
