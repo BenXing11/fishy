@@ -412,17 +412,39 @@ def test_both_read_controls_live_on_the_answer() -> None:
     assert 'listenGroup.hidden = name !== "verdict"' in source
 
 
-def test_each_read_control_is_a_56px_target() -> None:
+def test_each_read_control_is_a_compact_target() -> None:
     css = (STATIC / "styles.css").read_text(encoding="utf-8")
     group = css.split(".listen-group {", 1)[1].split("}", 1)[0]
     button = css.split(".listen {", 1)[1].split("}", 1)[0]
 
     assert "display: flex;" in group
-    assert "gap: 8px;" in group
-    # Real boxes, not invisible hit areas that would overlap each other.
-    assert "width: var(--target);" in button
-    assert "height: var(--target);" in button
-    assert "--target: 56px;" in css
+    # No gap: the icons themselves are pushed to the shared edge, so the pair
+    # reads as one cluster instead of two islands.
+    assert "gap: 0;" in group
+    assert "width: 40px;" in button
+    assert "height: 56px;" in button
+    assert "justify-content: flex-end;" in button
+
+
+def test_the_speaker_is_the_last_control() -> None:
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    group = html.split('id="listen-group"', 1)[1].split("</div>", 1)[0]
+
+    # Left to right: replay, then stop at the right end of the line.
+    assert group.index('id="reload"') < group.index('id="replay"')
+
+
+def test_the_reload_icon_is_drawn_at_the_speaker_weight() -> None:
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    reload = css.split(".listen-reload svg {", 1)[1].split("}", 1)[0]
+    speaker = css.split(".listen svg {", 1)[1].split("}", 1)[0]
+
+    # 2 units of a 24 viewBox at 22px is the same 1.88px as 5 units of the
+    # speaker's 64 viewBox at 24px.
+    assert "stroke-width: 2;" in reload
+    assert "width: 22px;" in reload
+    assert "stroke-width: 5;" in speaker
+    assert "width: 24px;" in speaker
 
 
 def test_the_secondary_button_is_light() -> None:

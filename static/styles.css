@@ -546,23 +546,24 @@ textarea:focus-visible {
   font-weight: 700;
 }
 
-/* Two controls share the end of the heading: stop the reading, or start it
-   again. Each one is a full 56px target; the icons inside stay small. */
+/* Two controls share the end of the heading: replay, then stop at the very
+   right. The boxes are 40x56, so the pair reads as one cluster while each
+   target still clears the 24px minimum by a wide margin. */
 .listen-group {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 8px;
+  gap: 0;
   margin-left: auto;
 }
 
 .listen {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 0.5rem;
-  width: var(--target);
-  height: var(--target);
+  width: 40px;
+  height: 56px;
   padding: 0;
   font: inherit;
   font-size: 0.85rem;
@@ -584,10 +585,11 @@ textarea:focus-visible {
   stroke-linejoin: round;
 }
 
+/* 24-unit viewBox: a 2-unit stroke drawn at 22px is the speaker's 1.88px. */
 .listen-reload svg {
-  width: 20px;
-  height: 20px;
-  stroke-width: 5.8;
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
 }
 
 /* One slash is the whole difference between reading and stopped. */
@@ -627,6 +629,7 @@ textarea:focus-visible {
     width: auto;
     min-width: var(--target);
     padding: 0 0.5rem;
+    justify-content: center;
   }
 }
 

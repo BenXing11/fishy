@@ -8,7 +8,7 @@
 // straight through so that asking it always reaches the host, which is the
 // whole point of the warm-up request.
 
-const CACHE = "fishy-v13";
+const CACHE = "fishy-v14";
 
 const SHELL = [
   "/index.html",
