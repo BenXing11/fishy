@@ -260,6 +260,115 @@ def test_a_programmatic_heading_focus_draws_no_ring() -> None:
     assert "outline: none" in css
 
 
+def test_the_verdict_card_is_flat() -> None:
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    card = css.split(".verdict-card {", 1)[1].split("}", 1)[0]
+
+    # Only the header band is tinted; the answer sits on the page itself.
+    assert "background: none;" in card
+    assert "border: 0;" in card
+
+
+def test_every_verdict_state_paints_its_band() -> None:
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+
+    # "failsafe" is the error state: no verdict word, so it takes the slate tint.
+    states = (
+        ("dont_trust", "dont-trust"),
+        ("be_careful", "be-careful"),
+        ("looks_fine", "looks-fine"),
+        ("not_sure", "not-sure"),
+        ("failsafe", "not-sure"),
+    )
+
+    for state, token in states:
+        selector = f'[data-verdict="{state}"] .verdict-head'
+        assert selector in css, f"{state} has no header band"
+        rule = css.split(selector, 1)[1].split("}", 1)[0]
+        assert f"background: var(--{token}-bg);" in rule, f"{state} band tint"
+        assert f"color: var(--{token});" in rule, f"{state} ink"
+
+
+def test_the_verdict_text_breathes() -> None:
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    heading = css.split(".block h2 {", 1)[1].split("}", 1)[0]
+    body = css.split(".block p {", 1)[1].split("}", 1)[0]
+
+    assert "color: var(--text);" in heading
+    assert "font-weight: 700;" in heading
+    assert "line-height: 1.6;" in body
+    assert "color: var(--text);" in body
+
+
+def test_the_family_action_comes_before_another_check() -> None:
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    actions = html.split('<div class="verdict-actions">', 1)[1].split("</div>", 1)[0]
+
+    # Tell my family is the main offer on dont_trust; the way out sits below it.
+    assert actions.index('id="family-link"') < actions.index('id="check-another"')
+
+
+def test_read_it_again_lives_in_the_top_bar() -> None:
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    source = (STATIC / "app.js").read_text(encoding="utf-8")
+
+    bar = html.split("<header", 1)[1].split("</header>", 1)[0]
+    assert 'id="replay"' in bar
+    assert 'id="replay"' not in html.split("<main", 1)[1]
+
+    # It starts hidden, and leaving the verdict takes it away again: the bar is
+    # outside the screen, so hiding the screen no longer hides the button.
+    button = re.search(r'<button[^>]*id="replay"[^>]*>', html)
+    assert button is not None
+    assert "hidden" in button.group(0)
+    assert 'replayButton.hidden = name !== "verdict"' in source
+
+
+def test_the_secondary_button_is_light() -> None:
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    button = css.split(".btn {", 1)[1].split("}", 1)[0]
+    secondary = css.split(".btn-secondary {", 1)[1].split("}", 1)[0]
+
+    assert "min-height: var(--target);" in button
+    assert "--target: 56px;" in css
+    assert "border: 1px solid var(--border);" in secondary
+
+
+def test_the_active_language_is_navy() -> None:
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    active = css.split('.segment[aria-pressed="true"] {', 1)[1].split("}", 1)[0]
+
+    assert "background: var(--primary);" in active
+    assert "color: var(--primary-text);" in active
+
+
+def test_both_verdict_actions_stay_on_screen() -> None:
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    screen = css.split("#screen-verdict {", 1)[1].split("}", 1)[0]
+    actions = css.split(".verdict-actions {", 1)[1].split("}", 1)[0]
+
+    # The answer may scroll on a small phone; the two ways out never fall below
+    # the fold, and the rule above them says the text really is continuing.
+    assert "display: flex;" in screen
+    assert "flex-direction: column;" in screen
+    assert "position: sticky;" in actions
+    assert "bottom: 0;" in actions
+    assert "background: var(--bg);" in actions
+    assert "border-top: 1px solid var(--hairline);" in actions
+
+
+def test_the_language_label_keeps_the_bar_on_one_row() -> None:
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    label = css.split(".setting-label {", 1)[1].split("}", 1)[0]
+    phone = css.split("@media (max-width: 39.9rem) {", 1)[1].split("\n  }\n}", 1)[0]
+
+    assert "font-size: 0.85rem;" in label
+    # On a phone the two language names say what this is, so the word goes to
+    # screen readers only and the bar stays one row tall.
+    assert ".setting-label {" in phone
+    assert "clip-path: inset(50%);" in phone
+
+
 def test_a_stopped_check_cannot_show_a_verdict() -> None:
     source = (STATIC / "app.js").read_text(encoding="utf-8")
 

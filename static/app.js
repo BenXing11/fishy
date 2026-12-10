@@ -221,6 +221,9 @@ function paint(name, focus) {
     screenEls[key].hidden = key !== name;
   });
 
+  // "Read it again" lives in the top bar, so it leaves with the verdict.
+  replayButton.hidden = name !== "verdict" || !voiceNotice.hidden;
+
   if (name === "home") {
     // Coming back to the start is a fresh start: neither message field keeps
     // the last text, whether Back came from the phone or the screen.

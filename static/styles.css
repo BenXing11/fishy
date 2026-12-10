@@ -33,6 +33,7 @@
   --text: #14181f;
   --muted: #3f4753;
   --border: #6b7280;
+  --hairline: #e3e6ea;
   --primary: #16324f;
   --primary-text: #ffffff;
   --focus: #0b4f6c;
@@ -138,30 +139,48 @@ h1[tabindex="-1"]:focus-visible {
 
 /* Top bar ---------------------------------------------------------------- */
 
+/* A quiet rule, not a band: the bar never competes with the answer. */
 .topbar {
   background: var(--surface);
-  border-bottom: 2px solid var(--border);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .settings {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem 1.5rem;
-  align-items: flex-end;
+  gap: 0.5rem 1rem;
+  align-items: center;
   max-width: 42rem;
   margin: 0 auto;
-  padding: 0.75rem 1rem;
+  padding: 0.4rem 1rem;
 }
 
 .setting {
   display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .setting-label {
   color: var(--muted);
+  font-size: 0.85rem;
   font-weight: 600;
+}
+
+/* On a phone the two language names already say what this is, and the bar must
+   stay one row so the verdict actions never fall below the fold. The label is
+   still there for a screen reader. */
+@media (max-width: 39.9rem) {
+  .setting-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .segmented {
@@ -172,12 +191,13 @@ h1[tabindex="-1"]:focus-visible {
 .segment {
   min-height: var(--target);
   min-width: var(--target);
-  padding: 0.4rem 0.9rem;
+  padding: 0.2rem 0.5rem;
   font: inherit;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--text);
   background: var(--surface);
-  border: 2px solid var(--text);
+  border: 1px solid var(--border);
   border-radius: 10px;
   cursor: pointer;
 }
@@ -188,13 +208,20 @@ h1[tabindex="-1"]:focus-visible {
   color: var(--primary-text);
 }
 
+/* Repeated reading is a small offer, so it sits in the bar out of the way. */
+#replay {
+  margin-left: auto;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.85rem;
+}
+
 /* Layout ----------------------------------------------------------------- */
 
 .container {
   width: 100%;
   max-width: 42rem;
   margin: 0 auto;
-  padding: 1.25rem 1rem 3rem;
+  padding: 1rem 1rem 1.5rem;
 }
 
 .screen {
@@ -248,7 +275,7 @@ h1[tabindex="-1"]:focus-visible {
 
 .btn-secondary {
   background: var(--surface);
-  border-color: var(--text);
+  border: 1px solid var(--border);
   color: var(--text);
 }
 
@@ -397,24 +424,35 @@ textarea:focus-visible {
 
 /* Verdict ---------------------------------------------------------------- */
 
-.verdict-card {
-  padding: 1rem;
-  background: var(--surface);
-  border: 2px solid var(--border);
-  border-radius: var(--radius);
+/* The answer fills the screen so its two actions never sit below the fold. */
+#screen-verdict {
+  display: flex;
+  flex-direction: column;
+  /* Older browsers drop the dynamic-unit line and keep this one. */
+  min-height: calc(100vh - 8rem);
+  min-height: calc(100dvh - 8rem);
 }
 
+.verdict-card {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+/* The only tinted surface left: the band behind the icon and the verdict word. */
 .verdict-head {
   display: flex;
-  gap: 0.75rem;
+  gap: 0.65rem;
   align-items: flex-start;
   margin-bottom: 1rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
 }
 
 .verdict-icon {
   flex: 0 0 auto;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 1.6rem;
+  height: 1.6rem;
   margin-top: 0.15rem;
 }
 
@@ -435,85 +473,74 @@ textarea:focus-visible {
 
 .verdict-head h1 {
   margin: 0;
-  font-size: 1.5rem;
-}
-
-.verdict-card[data-verdict="dont_trust"] {
-  background: var(--dont-trust-bg);
-  border-color: var(--dont-trust);
+  font-size: 1.4rem;
+  line-height: 1.25;
 }
 
 .verdict-card[data-verdict="dont_trust"] .verdict-head {
+  background: var(--dont-trust-bg);
   color: var(--dont-trust);
 }
 
-.verdict-card[data-verdict="be_careful"] {
-  background: var(--be-careful-bg);
-  border-color: var(--be-careful);
-}
-
 .verdict-card[data-verdict="be_careful"] .verdict-head {
+  background: var(--be-careful-bg);
   color: var(--be-careful);
 }
 
-.verdict-card[data-verdict="looks_fine"] {
-  background: var(--looks-fine-bg);
-  border-color: var(--looks-fine);
-}
-
 .verdict-card[data-verdict="looks_fine"] .verdict-head {
+  background: var(--looks-fine-bg);
   color: var(--looks-fine);
 }
 
-.verdict-card[data-verdict="not_sure"],
-.verdict-card[data-verdict="failsafe"] {
-  background: var(--not-sure-bg);
-  border-color: var(--not-sure);
-}
-
+/* "failsafe" is the error state: no verdict word, so it takes the slate tint. */
 .verdict-card[data-verdict="not_sure"] .verdict-head,
 .verdict-card[data-verdict="failsafe"] .verdict-head {
+  background: var(--not-sure-bg);
   color: var(--not-sure);
 }
 
 .block {
-  margin-top: 1rem;
-}
-
-.block h2 {
-  margin-bottom: 0.25rem;
-}
-
-.block p {
-  font-size: 1.1rem;
-}
-
-.guarantee {
-  margin-top: 1rem;
-  padding: 0.75rem;
-  background: var(--surface);
-  border: 2px solid var(--looks-fine);
-  border-radius: var(--radius);
-}
-
-.voice-notice {
-  margin-top: 1rem;
-  padding: 0.75rem;
-  background: var(--surface);
-  border: 2px solid var(--text);
-  border-radius: var(--radius);
-  font-weight: 600;
-}
-
-#replay {
   margin-top: 1.25rem;
 }
 
+.block h2 {
+  margin-bottom: 0.4rem;
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* The answer is read, so the text stays dark and keeps room between lines. */
+.block p {
+  color: var(--text);
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
+.guarantee {
+  margin-top: 1.25rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.voice-notice {
+  margin-top: 1.25rem;
+  font-weight: 600;
+}
+
+/* Both actions stay on screen while the answer above them scrolls. The hairline
+   marks the bar, so text passing under it never looks cut off. */
 .verdict-actions {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  margin-top: 1rem;
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding-top: 1rem;
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--hairline);
 }
 
 /* Wider screens ---------------------------------------------------------- */
@@ -521,6 +548,11 @@ textarea:focus-visible {
 @media (min-width: 40rem) {
   .container {
     padding: 2rem 1.5rem 4rem;
+  }
+
+  /* The bar shares the page's content edges on wide screens. */
+  .settings {
+    padding: 0.4rem 1.5rem;
   }
 
   .example-list {
