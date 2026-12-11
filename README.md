@@ -9,6 +9,9 @@ should I trust this, why, and what do I do next.
 Demo: <https://fishy-lwi1.onrender.com> — a free instance that sleeps when idle,
 so the first load can take a minute.
 
+Video: <https://youtu.be/e2I4t2oM-0E> — 1:52, the whole path from a suspicious
+message to a verdict, in English and Tamil.
+
 ## What it does
 
 - Three big buttons: Paste, Photo, Speak.
@@ -16,7 +19,7 @@ so the first load can take a minute.
   confirm it before anything is checked.
 - The answer is one verdict card: **Don't trust**, **Be careful**, or
   **Looks fine**. Word, icon and colour together, one reason, one next step.
-- The verdict is read aloud, with a replay button.
+- The verdict is read aloud, with one button to read it again and one to stop.
 - On "Don't trust", "Tell my family" opens a prefilled WhatsApp message. It
   never contains a phone number.
 - English and தமிழ்.
@@ -124,8 +127,8 @@ and deliberately left unfixed; changing the rules now would be fitting them to
 the test.
 
 Read all of it as a smoke test, not a measurement. n is 64, the messages were
-written by the team, and they share wording with the rules they test. Real
-messages will do worse.
+written by me, and they share wording with the rules they test. Real messages
+will do worse.
 
 Reproduce:
 
@@ -194,7 +197,11 @@ itself. One test skips when a real Tesseract install is absent.
 ```
 app/            FastAPI code: main, rules, llm, combine, ocr, schema
 app/kb/         scam_patterns.json, 25 India-specific patterns
-static/         the PWA: index.html, app.js, i18n.js, styles.css, sw.js
+static/         the PWA: index.html, app.js, check.js, verdict.js, voice.js,
+                nav.js, i18n.js, styles.css, manifest.json, sw.js,
+                offline.html, tests.html
+static/fonts/   the Inter and Noto Sans Tamil subsets, with their licences
+static/icons/   the launcher and maskable icons
 eval/           test_set.jsonl (dev), holdout.jsonl, run_eval.py, REPORT.md
 tests/          pytest
 docs/SPEC.md    the brief
